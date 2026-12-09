@@ -1,0 +1,24 @@
+{
+  "finished_utc": "2026-12-09T03:57:31.485881+00:00",
+  "logical_cells": 3492,
+  "physical_cells": 3309,
+  "unique_rows": 495300,
+  "physical_cells_by_split": {
+    "V4V": 1110,
+    "O": 127,
+    "H": 127,
+    "F": 1945
+  },
+  "unique_rows_by_split": {
+    "V4V": 55500,
+    "O": 25400,
+    "H": 25400,
+    "F": 389000
+  },
+  "missing_cells": 0,
+  "duplicate_shift_keys": 0,
+  "invalid_required_counts": 0,
+  "order_balance_violations": 0,
+  "station_or_tray_capacity_violations": 0,
+  "criteria": "Exact integer counts, contiguous prespecified physical shift IDs, Q <= L <= admitted <= A, released + aborted + in-flight + backlog = arrived, station peaks and tray WIP within capacity"
+}

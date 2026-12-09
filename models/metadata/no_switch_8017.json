@@ -1,0 +1,16 @@
+{
+  "recipe": "no_switch",
+  "seed": 8017,
+  "warm_sha256": "8badad6d1d15d0ec327a1700607cdc44f7572c29c9a8e8269777880a5a027c2a",
+  "updates": 1800,
+  "transitions": 8294400,
+  "gradient_steps": 10800,
+  "seconds": 732.0630360130162,
+  "updates_s": 2.4588046540407427,
+  "transitions_s": 11330.171845819741,
+  "device": "NVIDIA GeForce RTX 4090",
+  "rss_peak_kib": 1447548,
+  "vram_peak_reserved": 98566144,
+  "vram_peak_allocated": 75857920,
+  "sampled_nvml_process_peak_mib": 608
+}

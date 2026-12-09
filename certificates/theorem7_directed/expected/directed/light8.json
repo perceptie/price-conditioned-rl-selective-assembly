@@ -1,0 +1,28 @@
+{
+  "tag": "light8",
+  "B": 8,
+  "radius_bins": 51,
+  "p_f_intervals": 128,
+  "mpfr": "4.2.1",
+  "precision": 128,
+  "rho": [
+    0.0,
+    0.0,
+    0.0,
+    0.0
+  ],
+  "bellman": "FE_UPWARD, no floating-point contraction; exact dyadic transition probabilities; action costs rounded down",
+  "transition_cdf_count": 22950,
+  "qualifying_count_ledgers": 41,
+  "runtime_seconds": 3.151988065801561,
+  "original": {
+    "root_UB": 0.7618270546678847,
+    "steady_UB": 10.447913892588133,
+    "finite_UB": 11.209740947256018
+  },
+  "p_f": {
+    "root_UB": 0.761658299387755,
+    "steady_UB": 10.44559953446064,
+    "finite_UB": 11.207257833848395
+  }
+}

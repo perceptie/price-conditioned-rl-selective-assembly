@@ -1,0 +1,10 @@
+__pycache__/
+*.py[cod]
+*.so
+*.o
+.DS_Store
+generated_tables/
+figures/out/
+data/raw_shifts/
+results/
+build/

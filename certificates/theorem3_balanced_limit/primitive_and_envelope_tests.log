@@ -1,0 +1,12 @@
+test_invalid_inputs_fail_before_quadrature (test_commit_boundary_coefficient.PrimitiveTests) ... ok
+test_range_reduced_exponential_and_density_diagnostic (test_commit_boundary_coefficient.PrimitiveTests) ... ok
+test_signed_interval_products_and_zero_divisor (test_commit_boundary_coefficient.PrimitiveTests) ... ok
+test_terminal_variance_improves_at_both_mean_states (test_commit_boundary_coefficient.PrimitiveTests) ... ok
+test_fail_closed_profile_digest_and_input_types (test_observe_first_classification.ClassificationTests) ... ok
+test_signed_total_variance_identity_through_both_sides_of_balance (test_observe_first_classification.ClassificationTests) ... ok
+test_stopping_envelope_against_exhaustive_cumulative_marginals (test_observe_first_classification.ClassificationTests) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.489s
+
+OK

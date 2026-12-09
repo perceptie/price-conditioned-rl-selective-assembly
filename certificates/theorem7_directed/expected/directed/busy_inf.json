@@ -1,0 +1,28 @@
+{
+  "tag": "busy_inf",
+  "B": 64,
+  "radius_bins": 25,
+  "p_f_intervals": 32,
+  "mpfr": "4.2.1",
+  "precision": 128,
+  "rho": [
+    0.011144919039308476,
+    0.022674173042241275,
+    0.0,
+    0.0
+  ],
+  "bellman": "FE_UPWARD, no floating-point contraction; exact dyadic transition probabilities; action costs rounded down",
+  "transition_cdf_count": 39000,
+  "qualifying_count_ledgers": 8536,
+  "runtime_seconds": 486.3382483460009,
+  "original": {
+    "root_UB": 0.5677810411833261,
+    "steady_UB": 38.944405846476926,
+    "finite_UB": 39.512186887660256
+  },
+  "p_f": {
+    "root_UB": 0.5672515086171002,
+    "steady_UB": 38.92322454382789,
+    "finite_UB": 39.49047605244499
+  }
+}

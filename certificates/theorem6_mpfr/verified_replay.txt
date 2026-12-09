@@ -1,0 +1,3 @@
+all four decimal enclosures and serialized gaps verified with exact rationals
+96a509d4cd319b875eb574f2e8fa68d112b41bbb1b0b1560157401633dab369f
+96a509d4cd319b875eb574f2e8fa68d112b41bbb1b0b1560157401633dab369f
