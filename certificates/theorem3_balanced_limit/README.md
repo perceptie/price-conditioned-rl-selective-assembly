@@ -1,17 +1,17 @@
 # Balanced-state limiting coefficient certificate
 
-This supplement maps Theorem 2 and Section EC.1.2 of the current manuscript (historically "Proposition 1 and Appendix F") to exact inputs, quadrature and stopping-envelope predicates. It certifies limiting coefficients, not finite-budget action gaps.
+This certificate covers the L=2 case of Theorem 3 (“A reversal at balance”). Section A.2 of [Online Resource 1](../../supplementary/Online_Resource_1.pdf) gives the proof. The exact inputs, quadrature and stopping-envelope predicates below certify limiting coefficients only. They do not certify finite-budget action gaps.
 
 ## Files and inputs
+
+The frozen scripts retain their historical filenames. Paths below are relative to this directory. The [repository checksum list](../../SHA256SUMS) uses paths relative to the repository root.
 
 - `source/commit_boundary_coefficient.py`: frozen rational interval implementation of the one-read coefficient, including successor paid replacement and early acceptance.
 - `source/quality_risk.py`: its frozen rational Gaussian probability primitives. Do not run this dependency's standalone historical CLI; the coefficient script imports its functions.
 - `source/observe_first_classification.py`: exact rational predicates connecting the coefficients to the proved adaptive stopping envelope.
 - `coefficient_input.json`, SHA-256 `7e7ddb1f79a8be216414d043e38090047c1084bf15faf90fa92b2fe2737a1c3f`: immutable original coefficient report.
 - `classification_reference.json`: immutable reference classification.
-- `manifest.json`: source-to-copy paths, byte sizes and SHA-256 for all seven copied files.
-- `replay_20261010/report.json`: fresh coefficient quadrature; `classification_replay_20261010/report.json`: fresh exact predicates.
-- `replay_verification.json`: deterministic result comparison and provenance check.
+- `coefficient/report.json` and `classification/report.json` contain the archived quadrature and exact predicate results, respectively. Their `command` fields record the original invocations.
 - `primitive_and_envelope_tests.log`: seven targeted tests (primitive diagnostics, input guards, variance identity and exact integer envelope).
 
 The profile is λ=1/4, θ=1/2, D=0, normalized means x=0 and x=3. Radii are a_j=√(1/2+j), j=0,1,2. The screening variances are η=4, v₁=4/5 and v₂=4/9. A concrete finite r, H and target are not inputs to this limiting calculation.
@@ -31,7 +31,7 @@ Both scripts refuse existing output directories. The classification script delib
 
 ## Integral, rounding and tail map
 
-Write p_a(z)=Pr(|z+Z|≤a), Z standard normal. `masses_and_direction` computes integrated Gaussian-window union masses U_j and their directional derivatives μ_j as defined in Appendix F.2. Its two overlap terms are
+Write p_a(z)=Pr(|z+Z|≤a), Z standard normal. `masses_and_direction` computes integrated Gaussian-window union masses U_j and their directional derivatives μ_j as defined in “The two-surplus comparison” in Section A.2. Its two overlap terms are
 
 - J=2∫ from b to ∞ p_a(z)p_c(z) dz, where a=a₀, b=a₁, c=a₂;
 - the directional derivative of that integral, with integrand explicitly given by `jdot` in the same function.
@@ -48,7 +48,7 @@ J tail <= 4 a.upper q_a
 
 All inputs are Fractions. Signed products take all four endpoint products; interval division rejects any denominator containing zero. Basic operations round outward to denominator 10^14. Radius square roots use denominator 10^10; Gaussian primitives and normalization use finer rational enclosures. Exponentials use alternating series after range reduction; normal probabilities use the frozen exact series, π and square-root bounds. The output's decimal/float displays are for reading only; sign tests use rational endpoints.
 
-`threshold` brackets each positive screening root on [0,8] and performs 32 separately signed bisection steps for each endpoint. The crossing structure is supplied by the analytic threshold argument in Appendix F; interval signs enclose its location.
+`threshold` brackets each positive screening root on [0,8] and performs 32 separately signed bisection steps for each endpoint. The analytic threshold argument in Section A.2 supplies the crossing structure. Interval signs enclose its location.
 
 `_coefficient_from_masses` implements the two-stage successor Bellman recursion F₀,F₁,F₂ and its sensitivities g_j=∂F₂/∂U_j. Its nonnegative conditional-normal integrands are integrated on [0,h_outer.lower], with the remaining threshold strip enclosed. The returned coefficient is K=Σ g_j μ_j.
 
@@ -70,4 +70,4 @@ The coefficient intervals are [0.05394693604366,0.05585544940712] at x=0 and [�
 
 This replay shares the original arithmetic implementation. It is not an independent implementation audit, a finite-r cutoff, a finite mean-interval width, a global Bellman solution or a novelty certification. The analytic uniform expansion, far-count bounds and adapted stopping estimates remain separate proof obligations in the paper.
 
-The 2026-10-10 replay matched all 206 coefficient-case leaf fields and all 30 classification-case leaf fields, including their rational enclosures and sign predicates. Source hashes and all seven copied-file manifest entries were verified. These counts include descriptive and display fields; they are not counts of independent mathematical claims.
+The archived reports match `coefficient_input.json` and `classification_reference.json` in all 206 coefficient-case leaf fields and all 30 classification-case leaf fields, respectively, including their rational enclosures and sign predicates. The `source_sha256` entries match the five files in `source/`. The field counts include descriptive and display fields and do not count independent mathematical claims.

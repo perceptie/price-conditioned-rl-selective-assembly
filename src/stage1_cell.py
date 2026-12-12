@@ -7,7 +7,7 @@ from train_price import SEEDS
 def fit(seed,out):
     teaching=Path('results/teacher_banks')
     teaching.mkdir(parents=True,exist_ok=True)
-    archived=Path('inputs/frozen/experiments_v2/results/teacher_banks/cell.npz').resolve()
+    archived=Path(__file__).resolve().parents[1]/'data/teacher/cell.npz'
     try:(teaching/'cell.npz').symlink_to(archived)
     except FileExistsError:pass
     if hashlib.sha256((teaching/'cell.npz').read_bytes()).hexdigest()!='0607ce071b91f921e86972bc111c64ce5093c32dbf3b12a7306c8351c841f2d9':

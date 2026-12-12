@@ -1,20 +1,11 @@
-"""Blender 5.2.2 LTS procedural 3D render of Fig. 1:
-Selective Battery-Module Robotic Assembly Cell (Option 1A: Single-View Isometric Cutaway).
-
-Run with:
-  blender --background --python build_fig1_blender.py
-Outputs:
-  - figures/src/fig1_cell.blend
-  - figures/src/fig1_render_base.png (600 dpi for 174 x 72 mm -> 4110 x 1701 px)
-  - figures/src/fig1_anchors.json (exact 2D camera projections of 3D callout anchors)
-"""
-import json
+"""Build the three views of the selective assembly cell with Blender Cycles."""
 import math
+import sys
 from pathlib import Path
 
 import bpy
 from mathutils import Euler, Vector
-from bpy_extras.object_utils import world_to_camera_view
+
 
 ROOT = Path(__file__).resolve().parents[1]
 SRC_DIR = ROOT / "src"
@@ -130,7 +121,6 @@ def build_pallet_and_cells(prefix, center, yaw, mat_pallet, mat_slot, mat_locked
     base = add_beveled_box(f"{prefix}_base", (0, 0, 0.04), (0.86, 0.62, 0.08), mat_pallet, bevel_width=0.012)
     parent(base)
 
-    # 4 recessed fixture pockets (2x2 or 4-in-a-row prismatic battery module -> 4-in-a-row looks super authentic for EV battery module!)
     slot_xs = [-0.27, -0.09, 0.09, 0.27]
     for idx, sx in enumerate(slot_xs):
         pocket = add_beveled_box(f"{prefix}_slot_{idx}", (sx, 0, 0.085), (0.145, 0.44, 0.025), mat_slot, bevel_width=0.005)
@@ -169,17 +159,17 @@ def build_scene():
     m_rail = make_mat("DarkRail", "#515B65", metallic=0.65, roughness=0.35)
     m_pallet = make_mat("Pallet", "#8A959E", metallic=0.25, roughness=0.45)
     m_slot = make_mat("SlotDark", "#3B454F", metallic=0.15, roughness=0.55)
-    m_locked = make_mat("LockedCell", "#2D6A8E", metallic=0.42, roughness=0.30)   # Harmonized with #0072B2
-    m_cand = make_mat("CandCell", "#3A9E8F", metallic=0.35, roughness=0.28)       # Harmonized with #44AA99
-    m_rej = make_mat("RejCell", "#C86A32", metallic=0.30, roughness=0.38)         # Harmonized with #D55E00
+    m_locked = make_mat("LockedCell", "#136084", metallic=0.42, roughness=0.30)
+    m_cand = make_mat("CandCell", "#DC812F", metallic=0.35, roughness=0.28)
+    m_rej = make_mat("RejCell", "#C86A32", metallic=0.30, roughness=0.38)
     m_copper = make_mat("Copper", "#C98A4B", metallic=0.85, roughness=0.25)
     m_brass = make_mat("RefArtifact", "#D4B348", metallic=0.88, roughness=0.18)
     m_dark = make_mat("DarkTech", "#263746", metallic=0.35, roughness=0.42)
-    m_acc_I = make_mat("AccentI", "#44AA99", metallic=0.10, roughness=0.38)
-    m_acc_T = make_mat("AccentT", "#DDCC77", metallic=0.10, roughness=0.38)
-    m_acc_W = make_mat("AccentW", "#AA4499", metallic=0.10, roughness=0.38)
-    m_laser = make_mat("LaserBeam", "#C84BC0", metallic=0.0, roughness=0.2, emission=3.5)
-    m_probe_glow = make_mat("ProbeLight", "#44AA99", metallic=0.0, roughness=0.2, emission=2.2)
+    m_acc_I = make_mat("AccentI", "#087F75", metallic=0.10, roughness=0.38)
+    m_acc_T = make_mat("AccentT", "#BF6627", metallic=0.10, roughness=0.38)
+    m_acc_W = make_mat("AccentW", "#236491", metallic=0.10, roughness=0.38)
+    m_laser = make_mat("LaserBeam", "#EF8523", metallic=0.0, roughness=0.2, emission=3.5)
+    m_probe_glow = make_mat("ProbeLight", "#087F75", metallic=0.0, roughness=0.2, emission=2.2)
 
     # 1. Optical Assembly Bench + Perimeter Extruded Frame
     add_beveled_box("Workbench", (0, 0, -0.06), (6.4, 3.8, 0.12), m_table, bevel_width=0.02)
@@ -188,7 +178,7 @@ def build_scene():
     add_beveled_box("FrameFront", (0, -1.92, -0.05), (6.48, 0.08, 0.14), m_frame, bevel_width=0.008)
     add_beveled_box("FrameLeft", (-3.22, 0, -0.05), (0.08, 3.88, 0.14), m_frame, bevel_width=0.008)
     add_beveled_box("FrameRight", (3.22, 0, -0.05), (0.08, 3.88, 0.14), m_frame, bevel_width=0.008)
-    # Clean low cutaway safety corner mounts (zero clipped top beam!)
+
     for px, py, ph in [(-3.15, 1.85, 0.34), (3.15, 1.85, 0.34), (-3.15, -1.85, 0.22), (3.15, -1.85, 0.22)]:
         add_beveled_box(f"Post_{px}_{py}", (px, py, ph / 2), (0.09, 0.09, ph), m_frame, bevel_width=0.008)
 
@@ -208,18 +198,8 @@ def build_scene():
     # Pallet 1: Back-Left at Inspection Station (x=-1.65, y=0.91) — 2 locked cells + 1 active candidate under probe
     build_pallet_and_cells("Pallet1", (-1.65, 0.91, 0.10), 0.0, m_pallet, m_slot, m_locked, m_cand, m_copper,
                            locked_slots=(0, 1), cand_slot=2, has_busbar=False)
-    # Pallet 2: Front-Right / Transfer-to-Weld or Center-Front? Wait: Let's place stations cleanly along BACK track:
-    # Back-Left (x=-1.65, y=0.91): Inspection Station I
-    # Center (x=0.0, y=0.91): Transfer / Commit & Recycle Station T (with 6-axis robot just in front/inside loop at x=0.0, y=0.05!)
-    # Back-Right (x=1.65, y=0.91): Welding Station W (all 4 locked + welded busbar)
-    # Front Return Track (x=-0.55, y=-1.01): Empty returning pallet showing pallet release & return loop!
-    # Wait: the model has 3 circulating pallets total! Let's show EXACTLY 3 pallets (no 4th phantom pallet!):
-    #   Pallet 1: at Inspection Station (x=-1.65, y=0.91) — 2 locked + 1 candidate being measured
-    #   Pallet 2: at Welding Station (x=1.65, y=0.91) — all 4 locked + busbar being welded
-    #   Pallet 3: at Transfer / Commit Station (x=0.0, y=0.91) — 1 locked cell, robot gripper placing/deciding candidate cell right over slot 1 (or between slot 1 and front recycle bin!)
-    #   AND on the front return rail (x=0.45, y=-1.01) we put sleek directional conveyor chevron pads (NOT a 4th pallet!) showing empty-pallet return flow! That stays 100% faithful to "3 pallets"!
-    build_pallet_and_cells("Pallet2_Transfer", (0.0, 0.91, 0.10), 0.0, m_pallet, m_slot, m_locked, m_cand, m_copper,
-                           locked_slots=(0,), cand_slot=None, has_busbar=False)
+    build_pallet_and_cells("Waiting", (-1.0, -1.01, 0.10), 0., m_pallet, m_slot, m_locked, m_cand, m_copper,
+                           locked_slots=(), cand_slot=0)
     build_pallet_and_cells("Pallet3_Weld", (1.65, 0.91, 0.10), 0.0, m_pallet, m_slot, m_locked, m_cand, m_copper,
                            locked_slots=(0, 1, 2, 3), cand_slot=None, has_busbar=True)
 
@@ -261,16 +241,11 @@ def build_scene():
     # Elbow joint + Forearm reaching right over Pallet 2 slot 1 (x=-0.09, y=0.91)
     add_cylinder("Rob_Elbow", (0.0, 0.36, 0.97), 0.105, 0.24, m_dark, rot=(0, math.pi / 2, 0))
     add_beveled_box("Rob_Forearm", (-0.04, 0.64, 0.92), (0.11, 0.62, 0.12), m_housing, bevel_width=0.012, rot=(-0.16, 0, 0.14))
-    # Wrist + Parallel 2-finger precision gripper holding a candidate cell right above Pallet 2 slot 1!
+
     add_cylinder("Rob_Wrist", (-0.09, 0.91, 0.84), 0.075, 0.14, m_dark)
     add_beveled_box("Rob_GripperBar", (-0.09, 0.91, 0.74), (0.22, 0.12, 0.06), m_frame, bevel_width=0.006)
     add_beveled_box("Rob_FingerL", (-0.17, 0.91, 0.64), (0.025, 0.08, 0.16), m_dark, bevel_width=0.003)
     add_beveled_box("Rob_FingerR", (-0.01, 0.91, 0.64), (0.025, 0.08, 0.16), m_dark, bevel_width=0.003)
-    # Candidate cell held in gripper poised for COM vs REJ
-    add_beveled_box("Gripper_CandCell", (-0.09, 0.91, 0.56), (0.125, 0.38, 0.20), m_cand, bevel_width=0.008)
-    add_beveled_box("Gripper_Lug1", (-0.09, 0.79, 0.67), (0.042, 0.05, 0.022), m_copper, bevel_width=0.003)
-    add_beveled_box("Gripper_Lug2", (-0.09, 1.03, 0.67), (0.042, 0.05, 0.022), m_copper, bevel_width=0.003)
-
     # Candidate Intake Magazine (left-front inside loop at x=-1.15, y=-0.10)
     add_beveled_box("Intake_Rack", (-1.18, -0.10, 0.06), (0.68, 0.54, 0.12), m_housing, bevel_width=0.01)
     for k, rx in enumerate((-1.36, -1.18, -1.00)):
@@ -299,47 +274,22 @@ def build_scene():
     # Subtle laser/contact indicator beam onto welded busbar
     add_cylinder("Weld_Beam", (1.65, 0.91, 0.46), 0.012, 0.07, m_laser)
 
-    # 7. White Seamless Studio Backdrop Floor (shadow catcher!)
     bpy.ops.mesh.primitive_plane_add(size=28.0, location=(0, 0, -0.125))
     floor = bpy.context.active_object
     floor.name = "StudioFloor"
     floor.is_shadow_catcher = True
 
-    # 8. Camera: Orthographic Isometric (-45 deg azimuth, 35.264 deg elevation) targeting cell center
-    cam_data = bpy.data.cameras.new("IsoCam")
-    cam_data.type = "ORTHO"
-    # Aspect ratio 174 / 72 = 2.4167; ortho_scale covers width ~9.9 units so model takes center ~68% and leaves clean left/right annotation margins!
-    cam_data.ortho_scale = 11.4
-    cam_obj = bpy.data.objects.new("IsoCam", cam_data)
+    # Production layout and an isolated detail fixture, at the same scale.
+    cam_obj = bpy.data.objects.new("Assembly", bpy.data.cameras.new("Camera"))
     bpy.context.collection.objects.link(cam_obj)
     scene.camera = cam_obj
-
-    target = Vector((0.0, 0.12, 0.32))
-    az = math.radians(-45.0)
-    el = math.radians(35.264)
-    dist = 14.0
-    # Wait: azimuth -45 deg places camera in front-right (+X, -Y); let's check:
-    # With camera at (+X, -Y) looking at (0,0), Back-Left (-X,+Y) is upper-left, Back-Right (+X,+Y) is upper-right!
-    # Wait: verify cross product! If cam is at (-X, -Y) (azimuth -135 deg), then +X is down-right and +Y is up-right;
-    # If cam is at (0, -Y) looking straight +Y (front 3/4 view, slight yaw e.g. azimuth = -72 deg, elev = 32 deg),
-    # then Station I (-X, +Y) is clearly LEFT, Station T (0, +Y) is CENTER, Station W (+X, +Y) is clearly RIGHT,
-    # AND all 4 prismatic cell slots along X are 100% open & readable without overlapping behind the robot!
-    # Let's use clean front-3/4 isometric (azimuth = -68 deg from +X -> cam at (+0.375, -0.927)*dist, elevation = 33 deg) —
-    # wait: let's check -74 deg vs -45 deg! At -45 deg, (+X=+1.65, +Y=+0.91) projects to the RIGHT while (-X=-1.65, +Y=+0.91) projects UP-LEFT,
-    # giving classic textbook isometric depth while keeping I (left), T (center), W (right) strictly ordered left-to-right!
-    # Let's check exact screen X of I, T, W at az=-62 deg, el=33 deg:
-    # right vector of camera looking from (cos(az), sin(az)) toward origin is (-sin(az), cos(az)) = (0.883, 0.469)!
-    # So dot(I=(-1.65,0.91), right) = -1.03; dot(T=(0,0.91), right) = +0.43; dot(W=(1.65,0.91), right) = +1.88 -> SUPER CLEAN left-to-right isometric separation + rich 3D depth on every box!!
-    az = math.radians(-64.0)
-    el = math.radians(33.0)
-    cam_pos = target + Vector((
-        dist * math.cos(el) * math.cos(az),
-        dist * math.cos(el) * math.sin(az),
-        dist * math.sin(el),
-    ))
-    cam_obj.location = cam_pos
-    direction = target - cam_pos
-    cam_obj.rotation_euler = direction.to_track_quat("-Z", "Y").to_euler()
+    cam_obj.data.type = 'ORTHO'
+    def frame(center, scale, azimuth, elevation):
+        az, el = math.radians(azimuth), math.radians(elevation)
+        v = Vector((math.cos(el)*math.cos(az), math.cos(el)*math.sin(az), math.sin(el)))
+        cam_obj.data.ortho_scale = scale
+        cam_obj.location = Vector(center) + 14*v
+        cam_obj.rotation_euler = (-v).to_track_quat('-Z','Y').to_euler()
 
     # 9. Studio 3-Point Engineering Lighting (soft white industrial look)
     world = bpy.data.worlds.new("StudioWorld")
@@ -367,10 +317,9 @@ def build_scene():
     # Rim light (back-top for metallic edge separation)
     add_area_light("RimLight", (0.5, 6.5, 5.5), (0, 0.3, 0.5), energy=360.0, size=8.0, color=(0.98, 0.99, 1.0))
 
-    # 10. Render Settings: Cycles CPU + OpenImageDenoise, transparent film -> composited cleanly on white!
     scene.render.engine = "CYCLES"
     scene.cycles.device = "CPU"
-    scene.cycles.samples = 36
+    scene.cycles.samples = 24
     scene.cycles.use_denoising = True
     try:
         scene.cycles.denoiser = "OPENIMAGEDENOISE"
@@ -380,40 +329,48 @@ def build_scene():
     scene.view_settings.view_transform = "Standard"
     scene.view_settings.look = "None"
 
-    # 174 x 72 mm at 600 dpi -> 4110 x 1701 px (render at 300 dpi first? No, 300 dpi = 2055 x 850 is super crisp AND fast; let's render 600 dpi = 4110 x 1701 or 450 dpi = 3083 x 1276 — wait 4110x1701 with 48 samples + OIDN takes ~20s on M-series Mac! Let's use exact 600 dpi = 4110 x 1701!)
-    scene.render.resolution_x = 4110
-    scene.render.resolution_y = 1701
-    scene.render.resolution_percentage = 100
     scene.render.image_settings.file_format = "PNG"
     scene.render.image_settings.color_mode = "RGBA"
-
-    # Compute exact normalized (u, v) image coordinates of every 3D callout anchor!
-    bpy.context.view_layer.update()
-    anchors_3d = {
-        "ref_artifact": Vector((-2.62, 0.91, 0.36)),
-        "station_I": Vector((-1.65, 0.91, 1.32)),
-        "insp_probe": Vector((-1.56, 0.91, 0.52)),
-        "locked_cells": Vector((-1.83, 0.91, 0.32)),
-        "intake_rack": Vector((-1.18, -0.10, 0.32)),
-        "station_T": Vector((0.00, 0.36, 1.05)),
-        "gripper_cell": Vector((-0.09, 0.91, 0.56)),
-        "recycle_bin": Vector((1.08, -0.12, 0.28)),
-        "station_W": Vector((1.65, 1.15, 1.40)),
-        "welded_module": Vector((1.65, 0.91, 0.35)),
-        "return_rail": Vector((0.15, -1.01, 0.08)),
-    }
-    anchors_2d = {}
-    for k, pt in anchors_3d.items():
-        co = world_to_camera_view(scene, cam_obj, pt)
-        anchors_2d[k] = {"u": float(co.x), "v": float(co.y), "z": float(co.z)}
-
-    with open(SRC_DIR / "fig1_anchors.json", "w", encoding="utf-8") as f:
-        json.dump(anchors_2d, f, indent=2)
-
+    bpy.context.preferences.filepaths.save_version = 0
+    out = ROOT / 'renders'
+    out.mkdir(exist_ok=True)
+    scene.render.use_stamp_filename = False
+    scene.render.use_stamp_date = False
+    def render(name, w, h):
+        scene.render.resolution_x, scene.render.resolution_y = w, h
+        bpy.ops.render.render()
+        bpy.data.images['Render Result'].save_render(str(out / (name + '.png')))
+    frame((0,0,.20), 7.78, -104, 32)
+    scene.render.resolution_x, scene.render.resolution_y = 2400, 1330
+    scene.render.filepath = '//../renders/cell.png'
+    # Keep the saved scene portable when a file browser is stored in a workspace.
+    for screen in bpy.data.screens:
+        for area in screen.areas:
+            for space in area.spaces:
+                if space.type == 'FILE_BROWSER' and space.params:
+                    # Clear any unused bytes left in Blender's fixed-length path field.
+                    space.params.directory = b'/' * 1023
+                    space.params.directory = b'//'
     bpy.ops.wm.save_as_mainfile(filepath=str(SRC_DIR / "fig1_cell.blend"))
-    scene.render.filepath = str(SRC_DIR / "fig1_render_base.png")
-    bpy.ops.render.render(write_still=True)
-    print("BLENDER_FIG1_OK:", SRC_DIR / "fig1_render_base.png")
+    if '--scene-only' in sys.argv:
+        return
+    render('cell',2400,1330)
+    for o in list(scene.objects):
+        if o.type not in ['LIGHT','CAMERA']:
+            o.hide_render = True
+    frame((0,0,.24), 1.40, -62, 24)
+    for installed in (False, True):
+        name = 'Installed' if installed else 'Held'
+        build_pallet_and_cells(name, (0,0,0), 0, m_pallet, m_slot, m_locked, m_cand, m_copper,
+                               locked_slots=(0,1,2) if installed else (0,1),
+                               cand_slot=None if installed else 2)
+        for o in scene.objects:
+            if o.name.startswith('Held'):
+                if installed:
+                    o.hide_render = True
+                elif '_c' in o.name and 'locked' not in o.name:
+                    o.location.z += .15
+        render(name,1000,595)
 
 
 if __name__ == "__main__":

@@ -1,10 +1,4 @@
-"""Deterministic LaTeX table & macro generator for the JIMS manuscript and Online Resource 1.
-
-Reads SHA-256-verified data & certificate files and emits:
-  - tables/tab1_cell_contract.tex .. tab6_fluid_bounds.tex (6 main-paper tables)
-  - tables/tabS1_cert_t2_t6.tex .. tabS12_latency.tex (12 Online Resource tables)
-  - tables/macros_verified.tex (exact verified scalars for prose citation)
-"""
+"""Produce five article tables, fourteen supplementary tables and supporting macros."""
 from __future__ import annotations
 
 import json
@@ -48,7 +42,7 @@ _SIGNED_RANK_CACHE: Dict[Tuple[str, str], int] = {}
 def load_shift_arrays():
     eng = pd.read_csv(TABLES_3B / "all_engineering_cells.csv.gz", low_memory=False)
     l2p = dict(zip(eng["logical"], eng["physical_key"]))
-    fsh = pd.read_csv(RAW_SHIFTS / "F_shifts.csv.gz", low_memory=False)
+    fsh = pd.read_csv(RAW_SHIFTS / "F_shifts.csv.gz", usecols=["physical_key","seed","qualified","delivered"], low_memory=False)
     grouped = {}
     for pk, df in fsh.groupby("physical_key"):
         df = df.sort_values("seed")
@@ -152,76 +146,90 @@ def write_tex(name: str, content: str) -> None:
 # MAIN TABLES 1–6
 # =============================================================================
 def gen_tab1() -> None:
-    """Table 1 (84 mm single-col): Physical actions, resource times, and scoring contract."""
-    tex = r"""
+    write_tex("tab1_cell_contract.tex", r"""
 \begin{table}[t]
 \centering
-\caption{Physical cell operations, nominal service durations, and quality accounting in the selective battery-module assembly simulator (nominal primitives: $M=4$ slots, $a_i=0.20$, $b=0.15$, $\tau_i=0.10$, $\sigma_i=0.05$, $\beta=0.85$, $P=3$ pallets, $(c_I,c_T,c_W)=(1,1,1)$, $T=480$~s).}
+\caption{Decisions on a pallet. The first reading uses the same probe time as a repeat reading}
 \label{tab:cell_contract}
-\scriptsize
-\setlength{\tabcolsep}{2.4pt}
-\begin{tabular}{@{}llc>{\raggedright\arraybackslash}p{26mm}@{}}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llr@{}}
 \toprule
-Action & Station & Time (s) & State \& accounting effect \\
+Decision & Consequence & Station time (s) \\
 \midrule
-\texttt{OBS} & Insp.\ $I$ & 1.2 & Updates $(m,n)$; spends 1 credit \\
-\texttt{COM} & Trans.\ $T$ & 2.5 & Locks $(m,v_n,p_f)$; opens next slot \\
-\texttt{REJ} & Trans.\ $T$ & 1.5 & Discards cell; reads stay in $B$ \\
-\texttt{ACC} & $T+W$ & $2.5+4.0$ & Gate $q\ge\beta$; welds; $+1$ to $L$ ($+1$ to $Q$ if conf.) \\
-\texttt{ABT} & None & 0.0 & Ends order; frees pallet at once \\
-Ref. & Insp.\ $I$ & 1.2 & Every 30~s (\texttt{ref*}); 4-read bias \\
+Read & Spend one read & $1.2\,I$ \\
+Install & Seal record, advance & $2.5\,T$ \\
+Replace & Lose current reads & $1.5\,T$ \\
+Release & Install last cell, weld & $2.5\,T+4\,W$ \\
+Abandon & Free pallet & 0 \\
 \bottomrule
-\end{tabular}
-
-\vspace{2pt}
-\noindent\begin{minipage}{\linewidth}\scriptsize
-Notes: $A$ counts arriving orders, $L$ counts gate-cleared welded deliveries ($q\ge\beta$), and $Q\le L$ counts physically conforming deliveries ($|X_i|\le a_i$ and $|\sum_i X_i|\le b$, evaluated offline from hidden latent deviations). Conditional shipped yield is $Y=\sum Q/\sum L$ (NA when $\sum L=0$). In-flight orders at $T$ are right-censored and excluded from $L$ and $Q$.
+\end{tabular*}
+\par\smallskip
+\begin{minipage}{\linewidth}\footnotesize
+$I$, $T$ and $W$ denote inspection, transfer and welding. Service times are nominal. Release requires $q\ge0.85$. The two final operations run in sequence.
 \end{minipage}
 \end{table}
-"""
-    write_tex("tab1_cell_contract.tex", tex)
+""")
 
 
 def gen_tab2() -> None:
-    """Table 2 (174 mm double-col): Experimental splits, study design, and verified shift denominators."""
-    comp = json.load(open(TABLES_3B / "completeness.json"))
-    inv = json.load(open(DATA_BENCH / "seed_inventory.json"))
-    f_chron = json.load(open(TABLES_3B / "F_chronology.json"))
-
-    pc = comp["phase_cells"]
-    total_log = comp["logical_cells"]
-    total_phys = comp["physical_cells"]
-    total_rows = comp["unique_shift_rows"]
-
-    tex = rf"""
-\begin{{table*}}[t]
+    write_tex("tab2_protocol.tex", r"""
+\begin{table*}[t]
 \centering
-\caption{{Experimental splits, preregistered study phases, and verified run denominators across the evaluation suite (zero seed overlap across all splits; zero missing cells or conservation violations across {total_rows:,} deduplicated physical shift/campaign rows spanning $F$: 389,000, $V_{{\mathrm{{val}}}}$: 55,500, and $O/H$: 25,400 each).}}
-\label{{tab:protocol}}
-\scriptsize
-\setlength{{\tabcolsep}}{{2.8pt}}
-\resizebox{{\linewidth}}{{!}}{{%
-\begin{{tabular}}{{@{{}}> {{\raggedright\arraybackslash}}p{{18mm}}> {{\raggedright\arraybackslash}}p{{24mm}}> {{\raggedright\arraybackslash}}p{{31mm}}> {{\raggedright\arraybackslash}}p{{27mm}}> {{\raggedright\arraybackslash}}p{{28mm}}@{{}}}}
+\caption{Sixteen operating conditions. Each row groups cases with the same arrival and service rules. The read allowance $B$ applies to one order, including discarded cells}
+\label{tab:protocol}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}llccl@{}}
 \toprule
-Split / Phase & Seed IDs / Scope & Purpose & Logical / Physical Cells & Verified Unit Count \\
+Case & $B$ & Pallets & Mean gap (s) & Departure from nominal operation\\
 \midrule
-$O$ / $H$ (anchors) & 729100--729299 / 929100--929299 & Historical comparability \& causal routing & 11 regimes $\times$ 12 deploy (each) & 25,400 phys.\ rows each (+66,000 frozen) \\
-$S$ / $V_{{\mathrm{{val}}}}$ & 1000000--1000019 / 1000100--1000149 & Parity checks; static price \& frontier selection & 20 / 50 shifts per candidate & 55,500 phys.\ rows ($V_{{\mathrm{{val}}}}$ frozen before $F$) \\
-$F$ (confirmatory) & 1029100--1029299 (locked {f_chron['locked_at_utc'][:10]}) & Confirmation for J2--J4 \& causal routing & 16 regimes (J2), 18 (J3), 4 (J4) & 389,000 phys.\ rows (200 paired shifts/cell) \\
-$T_{{\text{{lat}}}}$ & 1030100--1030149 (5 regimes) & Batch=1 real-time decision latency (J5) & 16 hardware/cache rows & $16 \times 10{{,}}000 \times 5 = 800{{,}}000$ calls \\
-\midrule
-J1 (training) & Seeds 1381, 2731, 4621, 6481, 8017 & 5 warm starts + 45 final fits & 6 SP recipes, LG, A2C, PPO-Lag & 8.29M transitions or decisions / seed \\
-J2 (closed-loop) & 16 regimes ($F$) + 11 ($O,H$) & 12 deployable controllers + 30 indiv.\ fits & {pc['J2']} logical cells & 200 shifts/cell (8,400 3-shift campaigns) \\
-J2a (mechanisms) & \texttt{{busy8, busy64, slow, ref01, ref11}} & 5 SP ablations, $2\times 2$ switches, ref.\ cal. & {pc['J2a_recipe']} / {pc['J2a_cross']} / {pc['J2a_cal']} cells & 200 paired shifts/cell on $F$ \\
-J3 (capacity) & $P\in\{{2,3,4\}}\times(c_I,c_T,c_W)\times\{{12,8\}}$~s & Separate pallet vs.\ station bottlenecks & {pc['J3']} logical cells & 200 paired shifts/cell on $F$ \\
-J4 (Pareto cloud) & 120 static 3D prices + PD $\times$ 2 engines & 5-obj.\ empirical frontier on 4 regimes & {pc['J4']} static + {pc['J4_PD']} PD cells & 50 ($V_{{\mathrm{{val}}}}$) + 200 ($F$) shifts/cell \\
-\midrule
-\multicolumn{{3}}{{@{{}}l}}{{\textbf{{Production total ($F+V_{{\mathrm{{val}}}}+O+H$, deduplicated by physical key)}}}} & \textbf{{{total_log:,} logical / {total_phys:,} physical}} & \textbf{{{total_rows:,} unique rows (0 violations)}} \\
+light8, light16 & 8, 16 & 2 & 35 & Light demand\\
+busy8, busy16, busy32, busy64 & 8, 16, 32, 64 & 3 & 12 & Reference load for budget comparisons\\
+overload16 & 16 & 3 & 8 & Sustained excess demand\\
+cv16, cv32 & 16, 32 & 3 & 12 & Lognormal durations, CV 0.50\\
+burst & 32 & 3 & 35, 6, 12 & Demand changes at 160 and 320 s\\
+slow & 32 & 3 & 12 & CV 0.35, twice the mean read time from 240 s\\
+ref00, ref01 & 32 & 3 & 12 & Reference checks, without or with bias\\
+ref10, ref11 & 32 & 3 & 12, 6, 12 & Reference checks during a demand surge\\
+campaign & 32 & 3 & Variable & Three consecutive windows without a reset\\
 \bottomrule
-\end{{tabular}}}}
-\end{{table*}}
-"""
-    write_tex("tab2_protocol.tex", tex)
+\end{tabular*}
+\end{table*}
+""")
+
+
+def gen_campaign() -> None:
+    d = pd.read_csv(TABLES_3B / 'campaign_accounting.csv')
+    body = []
+    for j in (1, 2, 3):
+        w = d[d.window == str(j)].set_index('metric')
+        for key, label in [('feedback','Feedback'),('pooled','Pooled price')]:
+            vals = [w.loc[k,key] for k in ('arrivals','welded','terminated','unfinished','conforming','mean_wip')]
+            ci = w.loc['mean_wip']
+            extra = (f"{ci.difference:+.3f} [{ci.lo:+.3f}, {ci.hi:+.3f}]" if key=='feedback' else '')
+            body.append(f"{j} & {label} & " + " & ".join(f"{x:.3f}" for x in vals) + " & " + extra + r" \\")
+        if j < 3:
+            body.append(r"\addlinespace")
+    write_tex('tab5_campaign.tex', r"""
+\begin{table*}[t]
+\centering
+\caption{Where orders went over three consecutive shifts. Each entry averages 200 continuous simulations. Both controllers use the same frozen neural ensemble}
+\label{tab:campaign}
+\footnotesize
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}llrrrrrrr@{}}
+\toprule
+Shift & Pricing & Arrivals & Welded & Terminated & Unfinished & Conforming & Mean WIP & WIP difference [95\% CI]\\
+\midrule
+""" + "\n".join(body) + r"""
+\bottomrule
+\end{tabular*}
+\par\smallskip
+\begin{minipage}{\linewidth}\footnotesize
+Unfinished orders carry into the next shift. Terminations exclude orders still open at the horizon. Mean WIP counts waiting and active orders throughout the window. The last column subtracts fixed pricing from feedback. Intervals are exploratory paired percentiles from resampling entire campaigns.
+\end{minipage}
+\end{table*}
+""")
 
 
 def gen_tab3(l2p, grouped) -> None:
@@ -273,21 +281,21 @@ def gen_tab3(l2p, grouped) -> None:
     tex = rf"""
 \begin{{table*}}[t]
 \centering
-\caption{{Closed-loop performance of all 12 deployable controllers on the locked confirmatory split $F$ ($n=200$ paired shifts per regime). Nominal \texttt{{busy16}} anchor metrics are shown alongside the 16-regime unweighted mean throughput and preregistered Holm-corrected win/loss/unresolved tallies of \texttt{{PD-SP-LG-PPO}} minus each primary comparator ($\alpha=0.05$, 64 tests per endpoint).}}
+\caption{{Output and shipped yield at a 12~s mean arrival gap and 16 reads per order. The final three columns summarize all 16 conditions with equal weight}}
 \label{{tab:closed_loop_main}}
 \scriptsize
 \setlength{{\tabcolsep}}{{2.8pt}}
 \resizebox{{\textwidth}}{{!}}{{%
 \begin{{tabular}}{{@{{}}lccccccc@{{}}}}
 \toprule
-Controller (Deploy) & \texttt{{busy16}} $Q$ [95\% CI] & \texttt{{busy16}} $Y$ (\%) [95\% CI] & Rd/$Q$ & WIP & Mean $\bar{{Q}}$ & Holm $Q$ (+/$-$/0) & Holm $Y$ (+/$-$/0) \\
+Controller & \texttt{{busy16}} $Q$ [95\% CI] & \texttt{{busy16}} $Y$ (\%) [95\% CI] & Rd/$Q$ & WIP & Mean $\bar{{Q}}$ & Holm $Q$ (+/$-$/0) & Holm $Y$ (+/$-$/0) \\
 \midrule
 {body}
 \bottomrule
 \end{{tabular}}}}
 \vspace{{2pt}}
 \begin{{minipage}}{{\textwidth}}\scriptsize
-Notes: Units of $Q$ are conforming modules per 480~s. Learning policies report frozen 5-seed ensemble deployment (\texttt{{fit\_label=deploy}}). The 16-regime deployed $Q$ matrix appears in Online Resource~1 Table~S7; full per-regime $Y$, CIs, and per-seed rows are archived in \texttt{{data/tables/closed\_loop.csv}}. Holm columns report exact two-sided paired Wilcoxon signed-rank tallies ($W^+>W^-$ / $W^->W^+$ / unresolved at $\alpha=0.05$) for \texttt{{PD-SP-LG-PPO}} minus each of the four primary comparators in family \texttt{{J2\_primary}} (for $Y$, signed-rank evaluates shift-level $Q_k/L_k$ pairs with $L_k>0$ in both arms, which can differ in sign from pooled $\Sigma Q/\Sigma L$, e.g., \texttt{{cv32}} vs.\ \texttt{{PPO-Lagrangian}}; full contrast rows are in \texttt{{data/tables/paired\_inference.csv}} and family totals in Table~S8).
+Intervals use 200 shifts. Rd/$Q$ counts reads per conforming module. WIP includes orders waiting for a pallet. Holm columns count positive, negative and unresolved signed-rank contrasts for feedback with the neural policy minus each primary comparator (64 per endpoint). Yield ranks use paired shift fractions, whereas displayed yields pool deliveries.
 \end{{minipage}}
 \end{{table*}}
 """
@@ -305,12 +313,12 @@ def gen_tab4() -> None:
     rec_pi = pi[(pi["split"] == "F") & (pi["family"] == "J2a_recipe") & (pi["metric"] == "Q")]
 
     recipes = [
-        ("full", "Full SP-LG-PPO ($\\Gamma$-cube + switch + curr. + anchor)"),
-        ("no_switch", "No intra-order switching (constant/order)"),
-        ("old_sampler", "Legacy 1D-biased sampler (keep switch)"),
-        ("no_anchor", "No zero-price teacher CE anchor"),
+        ("full", "Full training"),
+        ("no_switch", "Fixed price within each order"),
+        ("old_sampler", "Axis-biased sampler"),
+        ("no_anchor", "No teacher at zero price"),
         ("no_curriculum", "No 720-update ramp (full scale at $t=0$)"),
-        ("price_blind", "Price-blind actor/critic (priced reward only)"),
+        ("price_blind", "Prices hidden during training"),
     ]
     tags = ["busy8", "busy64", "slow", "ref11"]
 
@@ -344,21 +352,21 @@ def gen_tab4() -> None:
     tex = rf"""
 \begin{{table*}}[t]
 \centering
-\caption{{Ablation of price conditioning and curriculum stabilization under \texttt{{PD-Online}} feedback on locked holdout $F$ ($n=200$ paired shifts per regime; 5-seed ensemble deployment). Cells report qualified throughput $Q$ (modules/480~s) and conditional yield $Y$ in parentheses; $^*$ marks Holm-significant difference from \texttt{{Full}} across the 20-test \texttt{{J2a\_recipe}} $Q$ family ($\alpha=0.05$).}}
+\caption{{Policy training variants under the same feedback rule. Entries give mean conforming output per 480~s and pooled yield in parentheses}}
 \label{{tab:ablation}}
 \scriptsize
 \setlength{{\tabcolsep}}{{3.2pt}}
 \resizebox{{\textwidth}}{{!}}{{%
 \begin{{tabular}}{{@{{}}lccccc@{{}}}}
 \toprule
-Training Recipe (5 paired seeds each) & Root-Abort & \texttt{{busy8}} & \texttt{{busy64}} & \texttt{{slow}} & \texttt{{ref11}} \\
+Training variant & Root abandonment & \texttt{{busy8}} & \texttt{{busy64}} & \texttt{{slow}} & \texttt{{ref11}} \\
 \midrule
 {body}
 \bottomrule
 \end{{tabular}}}}
 \vspace{{2pt}}
 \begin{{minipage}}{{\textwidth}}\scriptsize
-Notes: Root-Abort counts seeds choosing \texttt{{ABT}} at the zero-price root across all four common budgets $B\in\{{8,16,32,64\}}$. \texttt{{price\_blind}} collapses in 5/5 seeds (200/200 zero-delivery shifts across all four ablation regimes; $Y=\text{{NA}}$), confirming that explicit price conditioning is indispensable when penalties enter the reward. Training summaries for all 45 five-seed models appear in Online Resource~1 Table~S4; full five-seed and historical three-seed root-action audits are archived in \texttt{{data/tables/root\_actions.csv}}.
+Root abandonment counts fits that immediately quit at zero price in separate tests with 8, 16, 32 and 64 reads. A star denotes a difference in output from the full policy after Holm correction over 20 comparisons. Undefined yield indicates no deliveries.
 \end{{minipage}}
 \end{{table*}}
 """
@@ -394,7 +402,7 @@ def gen_tab5() -> None:
     tex = rf"""
 \begin{{table*}}[t]
 \centering
-\caption{{Net paired effect of enabling the 4-reading moving-average reference bias estimator (\texttt{{Cal.\ On}} minus \texttt{{Cal.\ Off}}) under identical periodic reference workload (16 checks/shift = 19.2~s or 4.0\% of inspection capacity) on locked holdout $F$ ($n=200$ shifts). Step sensor zero-bias $d=+0.05$ ($1\sigma$) occurs during $t\in[160,320)$~s.}}
+\caption{{Using the estimate from the last four reference readings. Differences subtract an equally loaded controller that leaves the product readings uncorrected}}
 \label{{tab:calibration}}
 \scriptsize
 \setlength{{\tabcolsep}}{{4.2pt}}
@@ -409,11 +417,11 @@ Controller (Deploy) & $Q_{{\text{{on}}}}$ & $\Delta Q$ (On$-$Off) & $\Delta Y$ (
 \end{{tabular}}
 \vspace{{2pt}}
 \begin{{minipage}}{{\textwidth}}\scriptsize
-Notes: $^*$ denotes Holm-adjusted $p<0.05$ on exact paired per-shift signed-rank tests within each 24-test endpoint family (\texttt{{J2\_reference}}). Both arms execute the exact same scheduled reference measurements; $\Delta Q$ (mean) and $\Delta Y$ (pooled $\Sigma Q/\Sigma L$) isolate the net estimation-and-lag effect of applying the 4-reading bias correction. Across 24 contrasts per endpoint, 5 are significantly negative on $Q$ (worst $\Delta Q$: \texttt{{Matched-SP-LG-PPO}} on \texttt{{ref01}}, $-1.100$ [$-1.635,-0.560$]) and 5 on $Y$ (worst significant $\Delta Y$: \texttt{{Matched-SP-LG-PPO}} on \texttt{{ref11}}, $-3.25$~pp; on \texttt{{ref01}}, $-3.17$~pp) with 19 unresolved, reflecting the lag of unweighted 4-read averaging (90~s sample span; up to 120~s full refresh) across step changes.
+The two arms schedule 16 reference readings during 480~s. Bias is $+0.05$ during the middle third only. Stars denote Holm-adjusted $p<0.05$ in separate families of 24 for output and yield. Yield differences use percentage points.
 \end{{minipage}}
 \end{{table*}}
 """
-    write_tex("tab5_calibration.tex", tex)
+    write_tex("tabS13_calibration.tex", tex)
 
 
 def gen_tab6() -> None:
@@ -431,13 +439,13 @@ def gen_tab6() -> None:
         fub = float(item["finite_UB"])
         gap = float(item["U_minus_F_pi"])
         rows.append(
-            f"\\texttt{{{rg}}} & {pol} & {k3:.3f} & {k12:.3f} & {fpi:.3f} [{fl:.2f}, {fh:.2f}] & {ub:.3f} & {fub:.3f} & {gap:.3f} \\\\"
+            f"\\texttt{{{rg}}} & {pol} & {k3:.3f} & {k12:.3f} & {fpi:.3f} [{fl:.2f}, {fh:.2f}] & {fmt_ceil(ub,3)} & {fmt_ceil(fub,3)} & {gap:.3f} \\\\"
         )
     body = "\n".join(rows)
     tex = rf"""
 \begin{{table*}}[t]
 \centering
-\caption{{Bridging finite-pallet cell simulation ($P=3, 12$ trays on split $O$, $n=200$ shifts), single-policy fluid throughput $F_\pi$ (50,000 independent orders), and newly rebuilt MPFR 128-bit multi-resource upper bounds (Theorem~\ref{{th:bound}}).}}
+\caption{{From a finite number of pallets to an upper bound on output. Simulated shifts use sample $O$ with 200 replications. Each fluid estimate uses 50,000 orders}}
 \label{{tab:fluid_bounds}}
 \scriptsize
 \setlength{{\tabcolsep}}{{3.2pt}}
@@ -451,11 +459,11 @@ Regime & Policy (Frozen Anchor) & $P=3$ & $P=12$ & Policy Fluid $F_\pi$ [95\% CI
 \end{{tabular}}}}
 \vspace{{2pt}}
 \begin{{minipage}}{{\textwidth}}\scriptsize
-Notes: All quantities are qualified modules per 480~s. Steady UB $U$ is the deterministic MPFR-certified fluid ceiling (\texttt{{p\_f.steady\_UB}} from fresh Linux replay of Theorem~\ref{{th:bound}}, matching all 54/54 endpoints); Finite UB adds the exact root startup term for a 480~s empty-start shift. The gap $U-F_\pi$ combines relaxation slack and policy suboptimality and should not be interpreted as directly recoverable physical capacity.
+All rates count conforming modules per 480~s. The finite bound includes the initial arrival. The difference between the steady ceiling and policy rate includes both relaxation slack and policy loss.
 \end{{minipage}}
 \end{{table*}}
 """
-    write_tex("tab6_fluid_bounds.tex", tex)
+    write_tex("tabS14_fluid_bounds.tex", tex)
 
 
 # =============================================================================
@@ -484,7 +492,7 @@ def gen_or_tables(l2p, grouped) -> None:
     write_tex("tabS1_cert_t2_t6.tex", r"""
 \begin{table*}[ht]
 \centering
-\caption{Top block: Theorem~6 MPFR 128-bit continuous-state reversal certificates (320 bins, verified byte-identical across two clean Linux builds; full enclosures in \texttt{certificates/theorem6\_mpfr/thm6\_first.json}); all displayed lower bounds are rounded downward ($\ge, >$) and upper bounds upward ($\le$) to preserve certified direction. Bottom block: separate-parameter continuous Monte Carlo forced-action check ($\omega_{\mathrm{read}}=\omega_{\mathrm{rej}}=0.08$, $m\in\{0,1\}$, mean $\pm$ 1~SE).}
+\caption{Continuous reversal for two slots. MPFR enclosures use 320 bins at 128 bits. Displayed lower limits round down and upper limits round up. Margins are computed before rounding the endpoints. The Monte Carlo comparison below uses separate charges of 0.08 for both reading and replacement and reports one standard error}
 \label{tab:S1}
 \scriptsize
 \setlength{\tabcolsep}{3.6pt}
@@ -506,14 +514,14 @@ Verification Source \& Parameters & State Slice & Action / Winner & Winner LB / 
         o = cfg["original"]
         p = cfg["p_f"]
         s2_rows.append(
-            f"\\texttt{{{tex_esc(cfg['configuration'])}}} & "
+            f"\\texttt{{{tex_esc(cfg['configuration'].replace('busy_inf', 'busy64'))}}} & "
             f"{fmt_ceil(o['root_UB'], 4)} & {fmt_ceil(o['steady_UB'], 4)} & {fmt_ceil(o['finite_UB'], 4)} & "
             f"{fmt_ceil(p['root_UB'], 4)} & {fmt_ceil(p['steady_UB'], 4)} & {fmt_ceil(p['finite_UB'], 4)} \\\\"
         )
     write_tex("tabS2_thm7_endpoints.tex", r"""
 \begin{table*}[ht]
 \centering
-\caption{Fresh Linux directed-rounding replay of all 54 Theorem~7 multi-resource upper-bound endpoints across 9 configurations (54/54 exact match to frozen reference in \texttt{certificates/theorem7\_directed/thm7.json}; normal primitives use MPFR-128 and Bellman upward recursion uses directed binary64). Every displayed entry is rounded strictly \emph{upward} at the 4th decimal place so every entry remains a valid upper bound (e.g., raw overload root bounds $4.62\times 10^{-5}$ and $9.15\times 10^{-6}$ display as $0.0001$).}
+\caption{Capacity bounds in nine configurations. Each displayed bound rounds upward to four places. The verifier uses MPFR at 128 bits for Gaussian probabilities and upward binary64 recursion for the Bellman bound}
 \label{tab:S2}
 \scriptsize
 \setlength{\tabcolsep}{4.5pt}
@@ -544,7 +552,7 @@ Configuration & Root UB & Steady UB & Finite UB & Root UB & Steady UB & Finite U
     write_tex("tabS3_e3b_drift.tex", r"""
 \begin{table*}[ht]
 \centering
-\caption{Incoming lot-mean drift experiment (E3b, \texttt{norm4}, $B=8$, 200 lots $\times$ 40 orders per cell, seed 604173): qualified deliveries per 100 orders ($D$) and conditional yield ($Y$).}
+\caption{Lot offsets for four slots and eight reads. Each cell uses 200 lots of 40 orders. $D$ counts conforming deliveries per 100 orders and $Y$ gives yield among shipments}
 \label{tab:S3}
 \scriptsize
 \setlength{\tabcolsep}{5.0pt}
@@ -584,7 +592,7 @@ Lot Shift $\mu$ & Nominal i.i.d.\ ($D$ / $Y$) & Gate-Only EB ($D$ / $Y$) & Antic
     write_tex("tabS4_training_summary.tex", r"""
 \begin{table*}[ht]
 \centering
-\caption{Summary of all 45 trained models (5 paired seeds per recipe, initialized from 5 independent stage-1 \texttt{cell-full} warm starts) on the shared Linux workstation (Xeon Platinum 8280L, RTX~4090 / RTX~2080~Ti).}
+\caption{Training summaries for nine methods and five seeds. Each seed has its own unpriced starting point}
 \label{tab:S4}
 \scriptsize
 \setlength{\tabcolsep}{4.5pt}
@@ -613,7 +621,7 @@ Recipe & Seeds & Decisions / Seed & Mean Wall Time (s) & Root-Abort & Last-300 Q
     write_tex("tabS5_action_priority.tex", r"""
 \begin{table*}[ht]
 \centering
-\caption{Full $2\times 2$ closed-loop action-price $\times$ priority-price decomposition for deployed 5-seed \texttt{PD-SP-LG-PPO} on locked holdout $F$ ($n=200$ shifts).}
+\caption{Action selection and dispatch with prices independently enabled or suppressed in the frozen ensemble. Each condition uses 200 shifts}
 \label{tab:S5}
 \scriptsize
 \setlength{\tabcolsep}{5.0pt}
@@ -645,7 +653,7 @@ Regime & Action Price & Priority Price & $Q$ (mod./480~s) & Yield $Y$ & System W
     write_tex("tabS6_e6_causal.tex", r"""
 \begin{table*}[ht]
 \centering
-\caption{E6-Causal same-order four-slot capacity intervention on fresh split $F$ (36 estimates across 12 regime--policy rows, $n=200$ paired shifts per cell; $^*$ marks Holm $p<0.05$ within each preregistered E6 family across all three columns; full 108-row $O/H/F$ ledger in \texttt{data/benchmarks/e6\_causal\_paired.csv} and visualized in Figure~S8).}
+\caption{Four-slot routing effects in sample $F$. Stars mark Holm-adjusted $p<0.05$ within a sample and estimand, separately for eight primary and four feedback contrasts}
 \label{tab:S6}
 \scriptsize
 \setlength{\tabcolsep}{3.8pt}
@@ -671,7 +679,7 @@ Regime & Tree Policy & Shared $\Delta$ [95\% CI] & Isolated $\Delta$ [95\% CI] &
     write_tex("tabS7_full_16regime_Q.tex", r"""
 \begin{table*}[ht]
 \centering
-\caption{Full 16-regime deployed qualified throughput $Q$ (modules/480~s) across all 12 controllers on locked confirmatory split $F$ ($n=200$ shifts/regime; complete 936-row table with $Y$ and CIs in \texttt{data/tables/closed\_loop.csv}).}
+\caption{Conforming modules per 480~s across all controllers and conditions, averaged over 200 paired replications. Campaign totals are divided by three}
 \label{tab:S7}
 \scriptsize
 \setlength{\tabcolsep}{2.6pt}
@@ -686,7 +694,7 @@ Regime & """ + " & ".join(cols_short) + r""" \\
 \end{table*}
 """)
 
-    # Table S8: Paired inference family summary across all 7 preregistered families (EXACT Wilcoxon sign!)
+    # Table S8: Paired inference family summary across all 7 prespecified families (EXACT Wilcoxon sign!)
     pi = pd.read_csv(TABLES_3B / "paired_inference.csv")
     s8_rows = []
     for fam in ["J2_primary", "J2_secondary", "J2_factorial", "J2_reference", "J2a_recipe", "J2a_cross", "J3_capacity"]:
@@ -714,13 +722,13 @@ Regime & """ + " & ".join(cols_short) + r""" \\
     write_tex("tabS8_inference_families.tex", r"""
 \begin{table*}[ht]
 \centering
-\caption{Summary of all 7 preregistered Holm-corrected hypothesis families on locked split $F$ (552 total paired rows archived in \texttt{data/tables/paired\_inference.csv}; counts denote exact rational paired Wilcoxon signed-rank direction $W^+>W^-$ / $W^->W^+$ / unresolved / NA at Holm $\alpha=0.05$). Note that for $Y$, signed-rank tests operate on shift-level $Q_k/L_k$ combinations over shifts where all participating arms have $L_k>0$ (both arms for two-arm contrasts; all four arms for four-arm interaction contrasts), while reported $Y$ CIs use pooled $\Sigma Q/\Sigma L$ ratios.}
+\caption{Signed-rank direction counts after Holm correction at 0.05. The four categories are positive, negative, unresolved and undefined. Yield ranks use only replications with deliveries in every arm}
 \label{tab:S8}
 \scriptsize
 \setlength{\tabcolsep}{4.5pt}
 \begin{tabular}{@{}lcccc@{}}
 \toprule
-Preregistered Family & Contrasts / Endpoint & $Q$ (+/$-$/0/NA) & $Y$ (+/$-$/0/NA) & Observed $\Delta Q$ Range \\
+Prespecified family & Contrasts / Endpoint & $Q$ (+/$-$/0/NA) & $Y$ (+/$-$/0/NA) & Observed $\Delta Q$ Range \\
 \midrule
 """ + "\n".join(s8_rows) + r"""
 \bottomrule
@@ -742,7 +750,7 @@ Preregistered Family & Contrasts / Endpoint & $Q$ (+/$-$/0/NA) & $Y$ (+/$-$/0/NA
     write_tex("tabS9_campaign_windows.tex", r"""
 \begin{table*}[ht]
 \centering
-\caption{Window-by-window breakdown of the 1,440~s continuous 3-shift \texttt{campaign} on $F$ ($n=200$ campaigns; W1 nominal, W2 surge + $d=+0.05$, W3 surge + $d=-0.05$; 4-read reference calibration active; NA indicates zero welded deliveries $L=0$ in that window).}
+\caption{Campaign outcomes by window. A positive and then a negative sensor offset accompanies the last two demand surges. An undefined yield indicates no completed welds}
 \label{tab:S9}
 \scriptsize
 \setlength{\tabcolsep}{4.5pt}
@@ -772,7 +780,7 @@ Controller (Deploy) & $Q$ (W1 / W2 / W3, mod./480~s) & $Y$ (W1 / W2 / W3, \%) & 
     write_tex("tabS10_capacity_scaling.tex", r"""
 \begin{table*}[ht]
 \centering
-\caption{Selected capacity-scaling absolute throughput $Q$ (modules/480~s) on locked split $F$ ($n=200$ shifts/cell; full 216-row table across all 12 controllers in \texttt{data/tables/capacity.csv}).}
+\caption{Capacity comparisons in absolute units of conforming modules per 480~s. The full 216 configurations appear in \texttt{data/tables/capacity.csv}}
 \label{tab:S10}
 \scriptsize
 \setlength{\tabcolsep}{4.8pt}
@@ -810,7 +818,7 @@ Controller & Arrival Gap & $P=2$ (1,1,1) & $P=3$ (1,1,1) & $P=4$ (1,1,1) & $P=3$
     write_tex("tabS11_pareto_summary.tex", r"""
 \begin{table*}[ht]
 \centering
-\caption{Summary of the empirical 120-price Pareto frontier on locked split $F$ (8 engine--regime rows, $n=200$ shifts/point; 4-read reference calibration active on \texttt{ref11}; full 1,936-row $V_{\mathrm{val}}+F$ cloud archived in \texttt{data/tables/pareto\_cloud.csv}).}
+\caption{Static prices retained under five objectives, assessed within each grid of 120 vectors. The feedback rule is evaluated separately}
 \label{tab:S11}
 \scriptsize
 \setlength{\tabcolsep}{4.5pt}
@@ -838,7 +846,7 @@ Engine & Regime & Shutdown ($L=0$) & 5-Obj.\ Non-Dom. & $V_{\mathrm{val}}$ Winne
     write_tex("tabS12_latency.tex", r"""
 \begin{table*}[ht]
 \centering
-\caption{Complete 16-row batch=1 end-to-end decision latency and peak CPU RSS on the shared Linux workstation ($16\times 10{,}000\times 5 = 800{,}000$ timed decisions, 0 action parity mismatches, 0 calls $\ge 1,200$~ms; 10 cold launches per formal configuration; GPU VRAM and 440 shared-host load snapshots archived in \texttt{data/tables/latency.csv} and \texttt{data/tables/latency\_shared\_load.csv}).}
+\caption{Batch-one timing and peak host memory. Each row pools five processes with 10,000 calls each. Cold starts were timed separately}
 \label{tab:S12}
 \scriptsize
 \setlength{\tabcolsep}{3.6pt}
@@ -900,8 +908,9 @@ if __name__ == "__main__":
     gen_tab2()
     gen_tab3(l2p, grouped)
     gen_tab4()
+    gen_campaign()
     gen_tab5()
     gen_tab6()
     gen_or_tables(l2p, grouped)
     gen_macros()
-    print("ALL_18_LATEX_TABLES_AND_MACROS_GENERATED")
+    print("ALL_19_LATEX_TABLES_AND_MACROS_GENERATED")
