@@ -6,7 +6,6 @@ from functools import lru_cache
 from dataclasses import dataclass
 import numpy as np
 from statistics_exact import signed_rank,holm
-from r6 import scenarios,OUT,BASE,FROZEN
 def boot_size(n):
     return np.random.default_rng(209174+n).multinomial(n,np.full(n,1/n),size=10000).astype(float)
 @lru_cache(None)
@@ -58,7 +57,7 @@ def groups(rows):
         else:controller=name(p,m)
         cells[e,t,o,controller].append(r)
     return {key:sample(sorted(v,key=lambda r:int(r['seed']))) for key,v in cells.items()}
-def causal(records):
+def causal(records, destination):
     indexed=defaultdict(list)
     for r in records:indexed[r['batch'],r['condition']].append(r)
     marginals=[];contrasts=[]
@@ -83,10 +82,11 @@ def causal(records):
                             delta=float(mean),delta_exact=str(mean),ci_low=lo,ci_high=hi,paired_clusters=len(vec),nonzero_pairs=nz,p_fraction=pv))
     for batch,f,estimand in sorted({(r['batch'],r['family'],r['estimand']) for r in contrasts}):
         holm([r for r in contrasts if (r['batch'],r['family'],r['estimand'])==(batch,f,estimand)])
-    write(BASE/'e6_causal_summary.csv',marginals)
-    write(BASE/'e6_causal_paired.csv',contrasts)
+    write(destination/'e6_causal_summary.csv',marginals)
+    write(destination/'e6_causal_paired.csv',contrasts)
 
-if __name__=='__main__':
+def export_from_simulator(scenarios, OUT, BASE, FROZEN):
+    """Build the inputs from a prior simulation directory, when available."""
     records=[]
     for split,start,case,route,B,mode,condition in scenarios():
         path=OUT/f'{split}_{case}{B}_{route}_{mode}_{condition}.csv'
@@ -97,7 +97,7 @@ if __name__=='__main__':
     assert len(records)==86400
     with gzip.open(BASE/'e6_causal_shift_counts.csv.gz','wt',newline='') as f:
         w=csv.DictWriter(f,records[0]);w.writeheader();w.writerows(records)
-    causal(records)
+    causal(records, BASE)
     out={}
     for fn in ('e6_causal_summary.csv','e6_causal_paired.csv'):
         fresh=read(BASE/fn);old=read(FROZEN/'rev1'/fn)
@@ -105,3 +105,12 @@ if __name__=='__main__':
         assert compare==old,(fn,len(compare),len(old))
         out[fn]=dict(total=len(fresh),historical_exact=len(compare),fresh=len(fresh)-len(compare))
     (BASE/'r6_statistics.json').write_text(json.dumps(out,indent=2))
+
+if __name__=='__main__':
+    import argparse
+    parser = argparse.ArgumentParser(description="Rebuild the routing comparisons from the archived shift counts.")
+    parser.add_argument('--out', type=Path, required=True, help="New directory for both CSVs")
+    args = parser.parse_args()
+    args.out.mkdir(parents=True, exist_ok=False)
+    source = Path(__file__).resolve().parents[1]/'data/benchmarks/e6_causal_shift_counts.csv.gz'
+    causal(read(source), args.out)

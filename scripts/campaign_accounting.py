@@ -22,7 +22,7 @@ def extract():
         for row in csv.DictReader(f):
             if row["physical_key"] not in by_key:
                 continue
-            previous, aborts = 0, 0
+            previous, aborts, cumulative = 0, 0, 0.
             for j, snapshot in enumerate(json.loads(row["windows"]), 1):
                 w = snapshot["window"]
                 assert w["duration"] == 480 and w["Q"] <= w["L"]
@@ -30,10 +30,16 @@ def extract():
                 abort = previous + w["A"] - w["L"] - end
                 assert abort >= 0
                 aborts += abort
+                on_pallet = 480*w["in_cell_wip"]
+                waiting = 480*w["system_wip"] - on_pallet
+                assert waiting >= -1e-8 and on_pallet >= 0
+                cumulative += waiting
+                assert abs(cumulative-(snapshot["system_wip_area"]-snapshot["cell_wip_area"])) < 1.e-8
                 records.append(dict(policy=by_key[row["physical_key"]], seed=int(row["seed"]),
                                     window=j, arrivals=w["A"], welded=w["L"], conforming=w["Q"],
                                     terminated=abort, unfinished=end, mean_wip=w["system_wip"],
-                                    order_seconds=480*w["system_wip"]))
+                                    order_seconds=480*w["system_wip"], waiting_seconds=waiting,
+                                    on_pallet_seconds=on_pallet))
                 previous = end
             assert j == 3 and aborts == int(row["aborted"])
             assert end == int(row["in_flight"]) + int(row["backlog"])
@@ -66,7 +72,24 @@ def summarize(df):
     return pd.DataFrame(output,columns=["window","metric","feedback","pooled","difference","lo","hi"])
 
 
+def waiting_share(df):
+    """Ratio of mean savings. The resampling unit is a pair of campaigns."""
+    by_seed = df.groupby(level=["policy", "seed"]).sum()
+    saved = by_seed.loc[arms[1]] - by_seed.loc[arms[0]]
+    assert len(saved) == 200
+    assert np.allclose(saved.waiting_seconds+saved.on_pallet_seconds, saved.order_seconds,
+                       rtol=0, atol=1.e-8)
+    draws = np.random.default_rng(SEED).integers(200, size=(REPS, 200))
+    values = saved[["waiting_seconds", "order_seconds"]].to_numpy()
+    wait, total = values[draws].mean(axis=1).T
+    assert (total > 0).all()
+    ratio = saved.waiting_seconds.mean() / saved.order_seconds.mean()
+    return ratio, *np.quantile(wait/total, [.025, .975])
+
+
 if __name__ == "__main__":
-    out = summarize(extract())
+    data = extract()
+    out = summarize(data)
+    print("Waiting share of order-time savings (estimate and 95% limits)", *waiting_share(data))
     out.to_csv(TABLES / "campaign_accounting.csv", index=False, float_format="%.9f")
     print(out.round(3).to_string(index=False))

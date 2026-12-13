@@ -8,3 +8,4 @@ figures/out/
 data/raw_shifts/
 results/
 build/
+.venv/

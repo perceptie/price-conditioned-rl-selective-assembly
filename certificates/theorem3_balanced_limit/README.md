@@ -1,20 +1,20 @@
 # Balanced-state limiting coefficient certificate
 
-This certificate covers the L=2 case of Theorem 3 (“A reversal at balance”). Section A.2 of [Online Resource 1](../../supplementary/Online_Resource_1.pdf) gives the proof. The exact inputs, quadrature and stopping-envelope predicates below certify limiting coefficients only. They do not certify finite-budget action gaps.
+This certificate covers the L=2 case of Theorem 3 (“Action reversal at balance”). Section A.2 of [Online Resource 1](../../supplementary/Online_Resource_1.pdf) gives the proof. The exact inputs, quadrature and stopping-envelope predicates below certify limiting coefficients only. They do not certify finite-budget action gaps.
 
 ## Files and inputs
 
 The frozen scripts retain their historical filenames. Paths below are relative to this directory. The [repository checksum list](../../SHA256SUMS) uses paths relative to the repository root.
 
 - `source/commit_boundary_coefficient.py`: frozen rational interval implementation of the one-read coefficient, including successor paid replacement and early acceptance.
-- `source/quality_risk.py`: its frozen rational Gaussian probability primitives. Do not run this dependency's standalone historical CLI; the coefficient script imports its functions.
+- `source/quality_risk.py`: its frozen rational Gaussian probability primitives. The coefficient script imports its functions directly.
 - `source/observe_first_classification.py`: exact rational predicates connecting the coefficients to the proved adaptive stopping envelope.
 - `coefficient_input.json`, SHA-256 `7e7ddb1f79a8be216414d043e38090047c1084bf15faf90fa92b2fe2737a1c3f`: immutable original coefficient report.
 - `classification_reference.json`: immutable reference classification.
 - `coefficient/report.json` and `classification/report.json` contain the archived quadrature and exact predicate results, respectively. Their `command` fields record the original invocations.
 - `primitive_and_envelope_tests.log`: seven targeted tests (primitive diagnostics, input guards, variance identity and exact integer envelope).
 
-The profile is λ=1/4, θ=1/2, D=0, normalized means x=0 and x=3. Radii are a_j=√(1/2+j), j=0,1,2. The screening variances are η=4, v₁=4/5 and v₂=4/9. A concrete finite r, H and target are not inputs to this limiting calculation.
+The frozen profile uses λ=1/4, θ=1/2, D=0 and normalized means x=0 and x=3. The paper writes ℓ for the code field `lambda`, w₁ and w₂ for the screening variances v₁ and v₂, and k₂ and A₂ for the coefficient K and slope A below. Radii are a_j=√(1/2+j), j=0,1,2. The screening variances are η=4, v₁=4/5 and v₂=4/9. A concrete finite r, H and target are not inputs to this limiting calculation.
 
 ## Reproduction
 
@@ -27,16 +27,16 @@ cd source
 python3 -B -m unittest -v test_commit_boundary_coefficient.PrimitiveTests test_observe_first_classification
 ```
 
-Both scripts refuse existing output directories. The classification script deliberately checks the original input digest; a fresh report has new provenance fields and must first be compared against the original report's `cases`, rather than bypassing that check. Arithmetic and result fields must agree; timestamps, command paths and environments need not.
+Both scripts refuse existing output directories. The classification script deliberately checks the original input digest. A fresh report has new provenance fields and must first be compared against the original report's `cases`. Arithmetic and result fields must agree. Timestamps, command paths and environments need not.
 
 ## Integral, rounding and tail map
 
-Write p_a(z)=Pr(|z+Z|≤a), Z standard normal. `masses_and_direction` computes integrated Gaussian-window union masses U_j and their directional derivatives μ_j as defined in “The two-surplus comparison” in Section A.2. Its two overlap terms are
+Write p_a(z)=Pr(|z+Z|≤a), Z standard normal. `masses_and_direction` computes integrated Gaussian-window union masses U_j and their directional derivatives μ_j as defined in “Two spare readings” in Section A.2. Its two overlap terms are
 
-- J=2∫ from b to ∞ p_a(z)p_c(z) dz, where a=a₀, b=a₁, c=a₂;
-- the directional derivative of that integral, with integrand explicitly given by `jdot` in the same function.
+- J=2∫ from b to ∞ p_a(z)p_c(z) dz, where a=a₀, b=a₁, c=a₂.
+- The directional derivative of that integral, with integrand explicitly given by `jdot` in the same function.
 
-The code integrates whole-cell interval enclosures, not point samples, from b.upper to 8, using 1,000 cells per integral. The omitted irrational-endpoint strip [b.lower,b.upper] is bounded separately. For q_a=Φ(a.upper−8) and q_c=Φ(c.upper−8), the tail bounds are
+The code integrates whole-cell interval enclosures from b.upper to 8, using 1,000 cells per integral. The omitted irrational-endpoint strip [b.lower,b.upper] is bounded separately. For q_a=Φ(a.upper−8) and q_c=Φ(c.upper−8), the tail bounds are
 
 ```text
 J tail <= 4 a.upper q_a
@@ -46,7 +46,7 @@ J tail <= 4 a.upper q_a
 ]
 ```
 
-All inputs are Fractions. Signed products take all four endpoint products; interval division rejects any denominator containing zero. Basic operations round outward to denominator 10^14. Radius square roots use denominator 10^10; Gaussian primitives and normalization use finer rational enclosures. Exponentials use alternating series after range reduction; normal probabilities use the frozen exact series, π and square-root bounds. The output's decimal/float displays are for reading only; sign tests use rational endpoints.
+All inputs are Fractions. Signed products take all four endpoint products. Interval division rejects any denominator containing zero. Basic operations round outward to denominator 10^14. Radius square roots use denominator 10^10. Gaussian primitives and normalization use finer rational enclosures. Exponentials use alternating series after range reduction. Normal probabilities use the frozen exact series, π and square-root bounds. The output's decimal/float displays are for reading only. Sign tests use rational endpoints.
 
 `threshold` brackets each positive screening root on [0,8] and performs 32 separately signed bisection steps for each endpoint. The analytic threshold argument in Section A.2 supplies the crossing structure. Interval signs enclose its location.
 

@@ -13,6 +13,11 @@ if __name__=='__main__':
     fits=np.repeat(a[None],5,axis=0)
     same=two_way(fits,fits,metric='Y')
     assert same['interval']==[0.,0.] and same['mean']==0.
+    missing = fits.copy()
+    missing[1] = 0
+    undefined = two_way(fits, missing, metric='Y')
+    assert undefined['mean'] is None and undefined['interval'] is None
+    assert undefined['per_seed'][1] is None and 0 < undefined['invalid_replicates'] < 10000
     rows=[dict(**r,split='S',family='synthetic') for r in (effect,y)]
     adjust_families(rows);assert all(r['family_size']==1 for r in rows)
     with tempfile.TemporaryDirectory() as tmp:
@@ -23,4 +28,5 @@ if __name__=='__main__':
         table=summarize(folder,'fixture','tree',16)
         assert table[0]['nondominated'] and table[0]['bootstrap_frontier_frequency']==1 and table[-1]['no_delivery']
         assert sum(r['nondominated'] for r in table)==1
+    Path('results/verification').mkdir(parents=True, exist_ok=True)
     Path('results/verification/statistics_frontier_check.json').write_text(json.dumps(dict(paired_Q=.5,pooled_Y=.4,paired_ratio_denominator=3,grid_points=120,bootstrap_fixture=True)))

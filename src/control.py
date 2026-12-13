@@ -1,5 +1,6 @@
 import ctypes as C
 import time
+from pathlib import Path
 from functools import lru_cache
 import numpy as np
 import torch
@@ -18,7 +19,7 @@ from train_price import SPActor
 
 @lru_cache()
 def tree():
-    fun=C.CDLL('./build/sp_tree_v2.so').tree_values
+    fun=C.CDLL(str(Path(__file__).resolve().parents[1]/'build/sp_tree_v2.so')).tree_values
     fun.argtypes=[C.c_int]+[C.c_void_p]*4
     return fun
 
@@ -71,4 +72,3 @@ def decide(policy,z,mm,nn,B,tleft,prices,rule='surplus',readtime=1.2,stochastic=
         bad=2.5*k+4+readtime*mx>tleft+1e-12
         acts=np.where(bad,4,acts);index=np.where(bad,0,index)
     return acts,index
-

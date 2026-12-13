@@ -1,4 +1,4 @@
-import itertools, sys, types, unittest, zipfile
+import importlib.util, itertools, sys, unittest
 from fractions import Fraction as F
 from functools import lru_cache
 from pathlib import Path
@@ -16,13 +16,13 @@ class CoreTests(unittest.TestCase):
                 self.assertAlmostEqual(water(k,t,Model()),min(choices),places=13)
 
     def test_rational_full_and(self):
-        archive=Path(__file__).resolve().parents[2]/"inputs/frozen/experiments_v2/inputs/ESM_1_20261011.zip"
-        with zipfile.ZipFile(archive) as z:
-            blob=z.read(next(n for n in z.namelist() if n.endswith("balanced/source/quality_risk.py")))
-        ref=types.ModuleType("siic_rational_reference")
-        ref.__file__=str(archive)
-        sys.modules[ref.__name__]=ref
-        exec(compile(blob,"archived_quality_risk.py","exec"),ref.__dict__)
+        source = (Path(__file__).resolve().parents[2] /
+                  "certificates/theorem3_balanced_limit/source/quality_risk.py")
+        spec = importlib.util.spec_from_file_location("siic_rational_reference", source)
+        ref = importlib.util.module_from_spec(spec)
+        sys.modules[spec.name] = ref
+        self.addCleanup(sys.modules.pop, spec.name)
+        spec.loader.exec_module(ref)
         records=[]
         for mm,v in [((F(1,25),)*4,F(1,2000)),((F(19,100),-F(19,100))*2,F(1,5000))]:
             refq=ref.analytic_quality(mm,(v,)*len(mm))

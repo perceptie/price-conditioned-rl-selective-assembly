@@ -1,5 +1,6 @@
 """Shift-paired estimators and preregistered family adjustment."""
 from fractions import Fraction
+from functools import lru_cache
 import numpy as np
 from scipy.special import ndtr,ndtri
 from statistics_exact import signed_rank,holm
@@ -43,6 +44,16 @@ def adjust_families(rows):
     for r in rows:groups.setdefault((r['split'],r['family'],r['metric']),[]).append(r)
     for items in groups.values():holm(items)
     return rows
+@lru_cache(maxsize=3)
+def crossed_weights(m, n, reps):
+    """Use the same two draws as the original fixed-seed resampling for every contrast."""
+    rng = np.random.default_rng(209174+n)
+    s = rng.multinomial(m, np.full(m, 1/m), size=reps)
+    h = rng.multinomial(n, np.full(n, 1/n), size=reps)
+    s.setflags(write=False)
+    h.setflags(write=False)
+    return s, h
+
 def two_way(a,b,reps=10000,metric='Q'):
     """Repeat fits and physical shifts are crossed. Ratios pool within each fit."""
     if np.shape(a)!=np.shape(b):raise ValueError('paired matrices must have the same shape')
@@ -54,8 +65,8 @@ def two_way(a,b,reps=10000,metric='Q'):
         if a.ndim!=3 or a.shape[2]!=2:raise ValueError('expected (Q,L) per fit and shift')
         if any((v<0).any() or (v[...,0]>v[...,1]).any() for v in (a,b)):raise ValueError('invalid counts')
     else:raise ValueError(metric)
-    m,n=a.shape[:2];rng=np.random.default_rng(209174+n)
-    s=rng.multinomial(m,np.full(m,1/m),size=reps);h=rng.multinomial(n,np.full(n,1/n),size=reps)
+    m,n=a.shape[:2]
+    s,h=crossed_weights(m,n,reps)
     if metric=='Q':
         delta=a-b;per=delta.mean(1);result=np.einsum('ij,ij->i',s@delta,h)/(m*n)
     else:
@@ -67,7 +78,10 @@ def two_way(a,b,reps=10000,metric='Q'):
             diff=ratios(a)-ratios(b)
             result=np.where(s>0,s*diff,0).sum(1)/m
     finite=result[np.isfinite(result)]
-    return dict(mean=float(per.mean()) if np.isfinite(per).all() else None,
+    # If a fit has no welds, draws omitting it describe a different target.
+    # Preserve the invalid-draw count but do not report their conditional interval.
+    defined = np.isfinite(per).all()
+    return dict(mean=float(per.mean()) if defined else None,
                 per_seed=[float(x) if np.isfinite(x) else None for x in per],
-                interval=np.quantile(finite,[.025,.975]).tolist() if len(finite) else None,
+                interval=np.quantile(finite,[.025,.975]).tolist() if defined and len(finite) else None,
                 invalid_replicates=reps-len(finite),training_seeds=m,shifts=n)

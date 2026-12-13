@@ -1,18 +1,19 @@
-# Trained Neural Controller Checkpoints
+# Trained policies
 
-This directory contains all **45** PyTorch model checkpoints (`.pt`) trained across 5 paired random seeds (`1381`, `2731`, `4621`, `6481`, `8017`) and 9 training recipes:
+Five initialization checkpoints in [warm](warm/) and 45 final checkpoints sit in this directory. The paired seeds are 1381, 2731, 4621, 6481 and 8017. Every final recipe starts from the corresponding seed's unpriced fit. The deployed ensemble averages the action scores of the five fitted networks before selecting a feasible operation.
 
-| Prefix | Count | Description |
+| File stem before the seed | Fits | Training design |
 |---|---:|---|
-| `full_<seed>.pt` | 5 | **Deployed `SP-LG-PPO`** (3D $\Gamma$-cube, intra-order switching, 720-update curriculum ramp, 0.05 zero-price teacher anchor) |
-| `no_switch_<seed>.pt` | 5 | Ablation without intra-order price switching |
-| `old_sampler_<seed>.pt` | 5 | Ablation using legacy 1D-biased price sampling |
-| `no_anchor_<seed>.pt` | 5 | Ablation without zero-price teacher cross-entropy anchor |
-| `no_curriculum_<seed>.pt` | 5 | Ablation without 720-update price-scale ramp |
-| `price_blind_<seed>.pt` | 5 | Ablation omitting the 4 operational fee features from policy observations |
-| `lg_<seed>.pt` | 5 | Unpriced `LG-PPO-EqBudget` baseline |
-| `a2c_<seed>.pt` | 5 | Synchronous `A2C` unpriced baseline |
-| `lag_<seed>.pt` | 5 | Full-cell shift-trained `PPO-Lagrangian` baseline |
+| `full` | 5 | Prices sampled in three dimensions, possible redraws during an order, gradual scaling of new prices over 720 updates and a zero-fee cross-entropy penalty of weight 0.05. |
+| `no_switch` | 5 | No redraw during an order. |
+| `old_sampler` | 5 | Mixture of two continuous three-dimensional price boxes. The larger box sometimes downweights the inspection or transfer coordinate. |
+| `no_anchor` | 5 | No zero-fee penalty in the second stage. The demonstrations used at initialization are retained. |
+| `no_curriculum` | 5 | Full fee scale from the start. |
+| `price_blind` | 5 | The actor and critic see four zero fee features, while the reward still deducts the fees. |
+| `lg` | 5 | Unpriced independent-order PPO. |
+| `a2c` | 5 | Unpriced independent-order advantage actor–critic. |
+| `lag` | 5 | Whole-cell PPO-Lagrangian trained on shifts at allowances of 12 and 24 readings. |
 
-Per-run training metadata JSONs are stored in `models/metadata/`.
-Compressed per-update training curves (`.csv.gz` and `collector_*.json.gz`) used to reproduce Online Resource Figure S4 are stored in `models/training_curves/`.
+The 40 [metadata files](metadata/) describe the eight independent-order recipes. The [training curves](training_curves/) include their CSV histories and the `collector_*.json.gz` histories for whole-cell PPO. The five initialization curves live in [data/warm](../data/warm/). Figure S4 uses these records.
+
+For reproducible checks of checkpoint identities, starting weights, demonstrations and initial decisions, see the [reproduction notes](../REPRODUCING.md). Section C of [Online Resource 1](../supplementary/Online_Resource_1.pdf) specifies the five recoded order features, the added inputs, the two teachers and the difference between individual fits and the deployed ensemble.

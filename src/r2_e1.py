@@ -14,6 +14,9 @@ def run(case):
         experiment(f'E1_{lab}_{beta:g}_{B}',c,B,2000,policies,604140,mapdir=dest)
 if __name__=='__main__':
     os.environ['SIIC_DP_BACKEND']='native'
-    os.environ['SIIC_MODEL_FOLDER']=str(Path('inputs/frozen/experiments_v2/results/round2_models').resolve())
+    folder = Path(os.environ.get('SIIC_MODEL_FOLDER', 'inputs/round2_models')).resolve()
+    if not folder.is_dir():
+        raise SystemExit('For this historical sweep set SIIC_MODEL_FOLDER to the external E1 model directory.')
+    os.environ['SIIC_MODEL_FOLDER'] = str(folder)
     tasks=list(itertools.product(configurations(),(.75,.85,.9,.94,.96)))
     with mp.get_context('fork').Pool(min(len(tasks),len(os.sched_getaffinity(0)))) as pool:pool.map(run,tasks)

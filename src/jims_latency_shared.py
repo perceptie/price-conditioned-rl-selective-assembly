@@ -73,7 +73,7 @@ def snapshot(child=0):
     jobs=other_jobs({os.getpid(),child})
     return {"utc":now(),"sample_seconds":time.monotonic()-begin,"load_1_5_15":[a,b,c],
             "cpu_idle_percent":idle["cpu"],"cpu_ticks_start":start["cpu"],"cpu_ticks_end":end["cpu"],
-            "per_cpu_idle_percent":{k:v for k,v in idle.items() if k!="cpu"},"gpus":devices,"other_p01_jobs":jobs}
+            "per_cpu_idle_percent":{k:v for k,v in idle.items() if k!="cpu"},"gpus":devices,"other_study_jobs":jobs}
 
 def select_cpu(before):
     idle=before["per_cpu_idle_percent"]
@@ -96,8 +96,8 @@ def run(conf,repeat,cold):
         assert read(receipt)["protocol"]==RULE
         return
     before=snapshot()
-    if before["other_p01_jobs"]:
-        raise RuntimeError(f"Competing study jobs: {before['other_p01_jobs']}")
+    if before["other_study_jobs"]:
+        raise RuntimeError(f"Competing study jobs: {before['other_study_jobs']}")
     core=None
     gpu=None
     if backend=="cpu":
@@ -129,13 +129,13 @@ def run(conf,repeat,cold):
             jobs=other_jobs({os.getpid(),proc.pid})
             samples.append({"utc":now(),"child_fb_mib":sum(r["fb_mib"] for r in activities if r["pid"]==proc.pid),
                             "target_foreign_gpu_sm_percent":sum(r["sm"] for r in activities if gpu and r["device"]==gpu["index"] and r["pid"]!=proc.pid),
-                            "other_p01_jobs":jobs})
+                            "other_study_jobs":jobs})
             time.sleep(max(0,2-(time.monotonic()-started)))
     after=snapshot()
     audit={"configuration":conf,"repeat":repeat,"cold":cold,"protocol":RULE,"before":before,"after":after,
            "pinned_logical_cpu":core,"device_uuid":gpu["uuid"] if gpu else None,"workload":samples,
            "elapsed":time.monotonic()-tic,"child_exit":proc.returncode}
-    if proc.returncode or after["other_p01_jobs"] or any(r["other_p01_jobs"] for r in samples):
+    if proc.returncode or after["other_study_jobs"] or any(r["other_study_jobs"] for r in samples):
         dump(attempt/"failed.json",audit)
         raise RuntimeError(f"Benchmark failed or overlapped study compute: {attempt}")
     for f in attempt.iterdir():
@@ -173,4 +173,3 @@ def main():
 
 if __name__=="__main__":
     main()
-

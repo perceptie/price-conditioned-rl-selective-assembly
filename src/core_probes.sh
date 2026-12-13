@@ -1,7 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
 source "$(dirname "$0")/env.sh"
-base="$JIMS_ROOT/inputs/probes/p01_v3_probes"
+base="${PROBE_SOURCE_DIR:-$JIMS_ROOT/inputs/probes}"
+if [[ "${1:-}" == prepare && ! -d "$base/round2_b" ]]; then
+    echo "The historical driver needs external round2_b and probe_b sources under PROBE_SOURCE_DIR. For Table S1, use scripts/replay_continuation.py." >&2
+    exit 2
+fi
 w="$JIMS_ROOT/results/verification/probes"; mkdir -p "$w"/{tmp,ref,build}
 cd "$w"
 case "$1" in
