@@ -1,0 +1,16 @@
+{
+  "recipe": "no_curriculum",
+  "seed": 1381,
+  "warm_sha256": "9ef0fa70c5a956375bd9cede933ad20eef10083dc35f66f3af1aca93575f6aea",
+  "updates": 1800,
+  "transitions": 8294400,
+  "gradient_steps": 10800,
+  "seconds": 486.0424350950052,
+  "updates_s": 3.7033803430109136,
+  "transitions_s": 17065.176620594288,
+  "device": "NVIDIA GeForce RTX 2080 Ti",
+  "rss_peak_kib": 1389540,
+  "vram_peak_reserved": 98566144,
+  "vram_peak_allocated": 75857920,
+  "sampled_nvml_process_peak_mib": 340
+}

@@ -1,0 +1,29 @@
+{
+  "conservation_violations": 0,
+  "homogeneous_frozen_anchors": {
+    "compared_frozen_order_arrays": true,
+    "core_cells_per_split": 165,
+    "extra_P12_shifts": 800,
+    "fields": "all physical columns from frozen curves, excluding host timing",
+    "isolated_orders_verified": 200000,
+    "shifts_per_core_split": 33000
+  },
+  "logical_cells": 3492,
+  "logical_shift_rows": 523800,
+  "missing_cells": 0,
+  "nonfinite_required_counts": 0,
+  "occupancy_violations": 0,
+  "phase_cells": {
+    "J1price": 154,
+    "J1recovery": 42,
+    "J2": 936,
+    "J2a_cal": 48,
+    "J2a_cross": 16,
+    "J2a_recipe": 144,
+    "J3": 216,
+    "J4": 1920,
+    "J4_PD": 16
+  },
+  "physical_cells": 3309,
+  "unique_shift_rows": 495300
+}

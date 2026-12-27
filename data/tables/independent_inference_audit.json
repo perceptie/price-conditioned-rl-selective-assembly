@@ -1,0 +1,12 @@
+{
+  "finished_utc": "2026-12-09T04:02:49.906474+00:00",
+  "family_endpoint_groups": 14,
+  "exact_Holm_rows_verified": 548,
+  "all_preregistered_rows": 552,
+  "physical_Q_and_pooled_Y_effects_checked": 552,
+  "pareto_operating_points": 1936,
+  "two_way_absolute_endpoints": 240,
+  "two_way_comparison_endpoints": 264,
+  "invalid_Holm_calculations": 0,
+  "invalid_operating_frequencies": 0
+}

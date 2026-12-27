@@ -1,0 +1,153 @@
+{
+  "configurations": [
+    {
+      "configuration": "fine_high/busy_inf",
+      "exact_endpoint_matches": 6,
+      "metadata_match": true,
+      "seconds": 1265.156592917163,
+      "original": {
+        "root_UB": 0.5380837735625229,
+        "steady_UB": 37.7565151416448,
+        "finite_UB": 38.294598915207324
+      },
+      "p_f": {
+        "root_UB": 0.5375710483208052,
+        "steady_UB": 37.73600613197609,
+        "finite_UB": 38.2735771802969
+      }
+    },
+    {
+      "configuration": "directed/busy_inf",
+      "exact_endpoint_matches": 6,
+      "metadata_match": true,
+      "seconds": 431.31494237761945,
+      "original": {
+        "root_UB": 0.5677810411833261,
+        "steady_UB": 38.944405846476926,
+        "finite_UB": 39.512186887660256
+      },
+      "p_f": {
+        "root_UB": 0.5672515086171002,
+        "steady_UB": 38.92322454382789,
+        "finite_UB": 39.49047605244499
+      }
+    },
+    {
+      "configuration": "fine_high/busy32",
+      "exact_endpoint_matches": 6,
+      "metadata_match": true,
+      "seconds": 74.80959528917447,
+      "original": {
+        "root_UB": 0.5379948154927308,
+        "steady_UB": 37.752956818853114,
+        "finite_UB": 38.290951634345845
+      },
+      "p_f": {
+        "root_UB": 0.5374934789385625,
+        "steady_UB": 37.732903356686386,
+        "finite_UB": 38.27039683562494
+      }
+    },
+    {
+      "configuration": "directed/busy16",
+      "exact_endpoint_matches": 6,
+      "metadata_match": true,
+      "seconds": 12.609754320699722,
+      "original": {
+        "root_UB": 0.42790847612122623,
+        "steady_UB": 37.285772968269384,
+        "finite_UB": 37.71368144439061
+      },
+      "p_f": {
+        "root_UB": 0.4274284016806236,
+        "steady_UB": 37.26656999064528,
+        "finite_UB": 37.6939983923259
+      }
+    },
+    {
+      "configuration": "directed/busy32",
+      "exact_endpoint_matches": 6,
+      "metadata_match": true,
+      "seconds": 23.47339905705303,
+      "original": {
+        "root_UB": 0.5677471554351229,
+        "steady_UB": 38.9430504165488,
+        "finite_UB": 39.51079757198392
+      },
+      "p_f": {
+        "root_UB": 0.567223601493643,
+        "steady_UB": 38.92210825888961,
+        "finite_UB": 39.489331860383245
+      }
+    },
+    {
+      "configuration": "directed/busy8",
+      "exact_endpoint_matches": 6,
+      "metadata_match": true,
+      "seconds": 3.540571926627308,
+      "original": {
+        "root_UB": 0.5824270037363662,
+        "steady_UB": 30.42714062637692,
+        "finite_UB": 31.009567630113285
+      },
+      "p_f": {
+        "root_UB": 0.582221386621895,
+        "steady_UB": 30.418915941798073,
+        "finite_UB": 31.00113732841997
+      }
+    },
+    {
+      "configuration": "directed/light16",
+      "exact_endpoint_matches": 6,
+      "metadata_match": true,
+      "seconds": 14.16816968517378,
+      "original": {
+        "root_UB": 0.9646965839454953,
+        "steady_UB": 13.230124579823936,
+        "finite_UB": 14.194821163769431
+      },
+      "p_f": {
+        "root_UB": 0.9645312472299491,
+        "steady_UB": 13.227857104867875,
+        "finite_UB": 14.192388352097824
+      }
+    },
+    {
+      "configuration": "directed/light8",
+      "exact_endpoint_matches": 6,
+      "metadata_match": true,
+      "seconds": 3.0121624092571437,
+      "original": {
+        "root_UB": 0.7618270546678847,
+        "steady_UB": 10.447913892588133,
+        "finite_UB": 11.209740947256018
+      },
+      "p_f": {
+        "root_UB": 0.761658299387755,
+        "steady_UB": 10.44559953446064,
+        "finite_UB": 11.207257833848395
+      }
+    },
+    {
+      "configuration": "directed/overload16",
+      "exact_endpoint_matches": 6,
+      "metadata_match": true,
+      "seconds": 13.26192759303376,
+      "original": {
+        "root_UB": 4.6152188834448256e-05,
+        "steady_UB": 38.200909089929105,
+        "finite_UB": 38.20095524211794
+      },
+      "p_f": {
+        "root_UB": 9.153148493085231e-06,
+        "steady_UB": 38.198689147508624,
+        "finite_UB": 38.19869830065712
+      }
+    }
+  ],
+  "compiler": "g++ (Ubuntu 13.3.0-6ubuntu2~24.04) 13.3.0",
+  "python": "3.12.3",
+  "numpy": "1.26.4",
+  "mpfr": "4.2.1",
+  "comparison": "all JSON values exactly equal except runtime_seconds"
+}

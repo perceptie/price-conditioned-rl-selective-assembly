@@ -1,0 +1,77 @@
+{
+  "created_utc": "2026-12-09T02:15:11.669184+00:00",
+  "status": "ADAPTIVE_STOPPING_LIMIT_PREDICATES_CERTIFIED_PROOF_DEPENDENT",
+  "cases": [
+    {
+      "mean_over_sigma": "0",
+      "coefficient": [
+        "2697346802183/50000000000000",
+        "698193117589/12500000000000"
+      ],
+      "slope_strict_lower_bound": "2608705985221/8838834765000",
+      "zero_lt_K_lt_slope": true,
+      "K_strictly_negative": false,
+      "status": "OBSERVE_STRICTLY_BETTER_EVENTUALLY",
+      "forced_read_leading_maximizing_count": 1,
+      "adaptive_forced_read_coefficient_enclosure": [
+        "2697346802183/50000000000000",
+        "698193117589/12500000000000"
+      ],
+      "unrestricted_value_minus_commit_coefficient_enclosure": [
+        "2697346802183/50000000000000",
+        "698193117589/12500000000000"
+      ],
+      "open_mean_neighborhood_exists_by_continuity": true,
+      "explicit_neighborhood_width": null,
+      "computable_r_cutoff": null
+    },
+    {
+      "mean_over_sigma": "3",
+      "coefficient": [
+        "-2184883993823/50000000000000",
+        "-4293272843397/100000000000000"
+      ],
+      "slope_strict_lower_bound": "155663237949/736569563750",
+      "zero_lt_K_lt_slope": false,
+      "K_strictly_negative": true,
+      "status": "COMMIT_STRICTLY_BETTER_THAN_ALL_OBSERVE_FIRST_EVENTUALLY",
+      "forced_read_leading_maximizing_count": 1,
+      "adaptive_forced_read_coefficient_enclosure": [
+        "-2184883993823/50000000000000",
+        "-4293272843397/100000000000000"
+      ],
+      "unrestricted_value_minus_commit_coefficient_enclosure": [
+        "0",
+        "0"
+      ],
+      "open_mean_neighborhood_exists_by_continuity": true,
+      "explicit_neighborhood_width": null,
+      "computable_r_cutoff": null
+    }
+  ],
+  "input_sha256": "7e7ddb1f79a8be216414d043e38090047c1084bf15faf90fa92b2fe2737a1c3f",
+  "source_sha256": {
+    "observe_first_classification.py": "2c9267549323070cc4e28db55c8c79f565846c7b4584504c6f34bfb579319b47",
+    "test_observe_first_classification.py": "24f361f80e77db0fd33f0037bf37976ba6ded3349dc3b4f6f34e2a765ef3550e"
+  },
+  "environment": {
+    "python": "3.12.3 (main, Aug 14 2025, 17:47:21) [GCC 13.3.0]",
+    "platform": "Linux-6.11.0-26-generic-x86_64-with-glibc2.39"
+  },
+  "command": [
+    "source/observe_first_classification.py",
+    "--input",
+    "coefficient_input.json",
+    "--output",
+    "certificates/theorem3_balanced_limit/classification"
+  ],
+  "seed": "not applicable: exact rational predicates",
+  "scope": {
+    "requires_adaptive_stopping_envelope_theorem": true,
+    "independent_coefficient_quadrature": false,
+    "finite_r_numeric_gap": false,
+    "all_means_stopping_boundary": false,
+    "finite_r_exact_read_count_policy": false,
+    "field_originality_pass": false
+  }
+}

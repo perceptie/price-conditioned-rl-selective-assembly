@@ -1,0 +1,8 @@
+{
+  "protocol_sha256": "69c6d1c0b33bbf8b6c9b4398624998a4008d83c0df6696249689ea3cdbf6d591",
+  "locked_at_utc": "2026-12-09T03:26:09.645709+00:00",
+  "first_confirmation_process_utc": "2026-12-09T03:26:10.337273+00:00",
+  "elapsed_seconds": 0.6915638446807861,
+  "earliest_confirmatory_process": "fixed_state_collection",
+  "prior_preregistered_F_use": "E6-Causal heterogeneous routing replay only"
+}

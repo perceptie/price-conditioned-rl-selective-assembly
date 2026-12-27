@@ -1,0 +1,3 @@
+# Checksums cover the stored bytes. The original exports mix LF and CRLF.
+* -text
+*.csv whitespace=cr-at-eol

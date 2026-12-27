@@ -1,0 +1,38 @@
+{
+  "accepted_warm_repeats": 80,
+  "action_parity_mismatches": 0,
+  "additional_cache_conditions": 2,
+  "cold_launches": 140,
+  "external_load_snapshots": 440,
+  "from_utc": "2026-12-09T04:12:54.274149+00:00",
+  "gpu_sm_percent_ranges": {
+    "0": [
+      0,
+      96
+    ],
+    "1": [
+      0,
+      94
+    ],
+    "2": [
+      0,
+      0
+    ]
+  },
+  "host_idle_percent_range": [
+    64.32418568863811,
+    95.16212043232115
+  ],
+  "load1_range": [
+    14.89013671875,
+    24.220703125
+  ],
+  "maximum_raw_priority_difference_vs_cpu": 2.980232238769531e-07,
+  "observed_competing_study_jobs": 0,
+  "official_configurations": 14,
+  "overlapping_benchmark_processes": 0,
+  "raw_backend_action_and_station_prices_compared": 800000,
+  "timed_decisions": 800000,
+  "to_utc": "2026-12-09T06:13:19.665994+00:00",
+  "trace_sha256": "c7866ecdf77dc20ac62de793ce61fc4c02ef0082b0cf09bbd20a61bc3fc8b253"
+}
